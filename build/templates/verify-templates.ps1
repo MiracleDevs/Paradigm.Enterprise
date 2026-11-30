@@ -148,6 +148,22 @@ try {
     if (-not $generatedSolutionXml.SelectSingleNode('/Solution/Folder[@Name="/00.SolutionItems/"]/File[@Path="Directory.Packages.props"]')) {
         throw 'Generated solution does not register the central package file in solution items.'
     }
+    $appHostProjectPath = "$applicationName.AppHost/$applicationName.AppHost.csproj"
+    if (-not $generatedSolutionXml.SelectSingleNode("/Solution/Folder[@Name='/03.Hosts/']/Project[@Path='$appHostProjectPath']")) {
+        throw 'Generated solution does not register the AppHost under 03.Hosts.'
+    }
+    [xml]$appHostProject = Get-Content -LiteralPath (Join-Path $generatedRoot $appHostProjectPath) -Raw
+    $apiReferences = $appHostProject.SelectNodes('/Project/ItemGroup/ProjectReference')
+    if ($apiReferences.Count -ne 1 -or $apiReferences[0].GetAttribute('Include') -cne "../$applicationName.WebApi/$applicationName.WebApi.csproj") {
+        throw 'Generated AppHost must reference exactly the generated Web API.'
+    }
+    $aspireConfiguration = Get-Content -LiteralPath (Join-Path $generatedRoot 'aspire.config.json') -Raw | ConvertFrom-Json
+    if ($aspireConfiguration.appHost.path -cne $appHostProjectPath) { throw 'Generated Aspire configuration points to the wrong AppHost.' }
+    [xml]$sourceAppHost = Get-Content -LiteralPath (Join-Path $sourceRoot "$($metadata.sourceName).AppHost/$($metadata.sourceName).AppHost.csproj") -Raw
+    if ($appHostProject.Project.PropertyGroup.UserSecretsId -ceq $sourceAppHost.Project.PropertyGroup.UserSecretsId -or
+        $appHostProject.Project.PropertyGroup.UserSecretsId.Contains($metadata.guids[0])) {
+        throw 'Generated AppHost must have its own user-secrets ID.'
+    }
     $expectedFolders = @('00.SolutionItems', '01.Shared', '02.Modules', '03.Hosts', '04.Tools', '05.Tests')
     $generatedFolders = @($generatedSolutionXml.SelectNodes('/Solution/Folder') | ForEach-Object { $_.GetAttribute('Name').Trim('/') })
     if (@(Compare-Object $expectedFolders $generatedFolders).Count -gt 0) { throw 'Generated solution folders do not match the canonical layout.' }
@@ -168,6 +184,7 @@ try {
     Invoke-DotNet @('pack', $generatedSolution, '--configuration', 'Release', '--no-build', '--no-restore', '--disable-build-servers', '--maxcpucount:1')
     Assert-NoApplicationPackages $generatedRoot
     & (Join-Path $PSScriptRoot 'test-host.ps1') -SolutionDirectory $generatedRoot -ProjectName $applicationName
+    & (Join-Path $PSScriptRoot 'test-apphost.ps1') -SolutionDirectory $generatedRoot -ProjectName $applicationName
 
     $localPackages = @(Get-ChildItem -LiteralPath $frameworkFeed -Filter '*.nupkg' -File)
     $verifiedFrameworkIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)

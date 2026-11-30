@@ -4,6 +4,11 @@
     <ParadigmEnterpriseVersion>1.1.2</ParadigmEnterpriseVersion>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.Docker" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
+    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
     <PackageVersion Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.23.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.10" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
@@ -15,6 +20,8 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Identity.Web" Version="4.13.2" />
     <PackageVersion Include="NSwag.CodeGeneration.TypeScript" Version="14.8.0" />
+    <PackageVersion Include="Paradigm.Enterprise.Aspire.DatabaseBootstrap.SqlServer" Version="$(ParadigmEnterpriseVersion)" />
+    <PackageVersion Include="Paradigm.Enterprise.Aspire.Hosting" Version="$(ParadigmEnterpriseVersion)" />
     <PackageVersion Include="Paradigm.Enterprise.Data.SqlServer" Version="$(ParadigmEnterpriseVersion)" />
     <PackageVersion Include="Paradigm.Enterprise.Domain" Version="$(ParadigmEnterpriseVersion)" />
     <PackageVersion Include="Paradigm.Enterprise.Interfaces" Version="$(ParadigmEnterpriseVersion)" />

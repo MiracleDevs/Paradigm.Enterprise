@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/00.SolutionItems/">
+    <File Path="aspire.config.json" />
     <File Path="Directory.Packages.props" />
   </Folder>
   <Folder Name="/01.Shared/">
@@ -12,6 +13,7 @@
     <Project Path="Paradigm.Web.ApiTemplate.Interfaces/Paradigm.Web.ApiTemplate.Interfaces.csproj" />
   </Folder>
   <Folder Name="/03.Hosts/">
+    <Project Path="Paradigm.Web.ApiTemplate.AppHost/Paradigm.Web.ApiTemplate.AppHost.csproj" />
     <Project Path="Paradigm.Web.ApiTemplate.WebApi/Paradigm.Web.ApiTemplate.WebApi.csproj" />
   </Folder>
   <Folder Name="/04.Tools/">

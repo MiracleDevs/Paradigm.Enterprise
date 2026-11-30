@@ -4,10 +4,11 @@
   "classifications": ["Web", "Web API", "Paradigm"],
   "identity": "MiracleDevs.Paradigm.Enterprise.WebApi.CSharp",
   "name": "Paradigm Web API",
-  "description": "A layered Paradigm.Enterprise Web API solution with NuGet Central Package Management and Scalar API documentation.",
+  "description": "A layered Paradigm.Enterprise Web API solution with Aspire orchestration, NuGet Central Package Management and Scalar API documentation.",
   "shortName": "paradigm-webapi",
   "sourceName": "Paradigm.Web.ApiTemplate",
   "preferNameDirectory": true,
+  "guids": ["3bb58bd9-070e-4c48-b382-5f70c31fb539"],
   "tags": {
     "language": "C#",
     "type": "solution"

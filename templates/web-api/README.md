@@ -39,8 +39,9 @@ dotnet restore ./src/api/Company.Product.slnx
 dotnet build ./src/api/Company.Product.slnx
 ```
 
-The generated solution has seven projects, the six canonical solution folders,
-and `Directory.Packages.props` listed under `00.SolutionItems`. The source template
+The generated solution has eight projects, the six canonical solution folders,
+and `Directory.Packages.props` and `aspire.config.json` listed under
+`00.SolutionItems`. `03.Hosts` contains the Web API and Aspire AppHost. The source template
 uses concrete names; the template engine replaces them in paths and file contents.
 
 Every application project explicitly sets `IsPackable=false` and
@@ -127,6 +128,42 @@ that a missing local package preserves the installed template. Validation uses
 isolated template hives and a package cache. Add `-KeepWorkDirectory` to retain a
 successful run's generated solution; failed runs retain their work directory
 automatically.
+
+## Aspire orchestration
+
+The AppHost starts one Web API and a managed SQL Server database with a persistent
+data volume. It supplies `ConnectionStrings__SampleConnection`, matching the API's
+existing context registration. Configure the SQL Server password through user
+secrets or the `Database__Password` environment variable; no password is included
+in the template. The default database name is the generated solution name and can
+be overridden with `Database__Name`.
+
+From the generated solution directory (`src/api`):
+
+```powershell
+dotnet user-secrets set "Database:Password" "<local-sql-server-password>" --project Company.Product.AppHost
+dotnet run --project Company.Product.AppHost --launch-profile https
+```
+
+Docker must be running. The generated solution-root `aspire.config.json` lets the
+Paradigm builder locate configuration when launched from this directory or its
+AppHost subdirectory. If orchestration is configured at the repository root later,
+move this file there and update `appHost.path` to
+`src/api/Company.Product.AppHost/Company.Product.AppHost.csproj`. The builder also
+loads an optional `.env` beside that configuration file; keep `.env` out of source
+control and use placeholders in any `.env.example`.
+
+The web client, Redis, blob storage emulator, database explorer, storage explorer,
+and Playwright execution/report command remain commented out in `AppHost.cs`.
+The client and Playwright examples assume `src/client` exists alongside `src/api`.
+Enable the corresponding resource and its API reference/wait together when needed.
+
+The custom SQL Server Dockerfile, database bootstrap, reset command, and API
+bootstrap completion wait are also commented out because their Dockerfiles and
+database artifacts are absent. The SQL Server container can start, but schema
+publication requires adding those assets and enabling that section. The database
+reset extension is retained for that workflow. `Database:PublishOnStart` defaults
+to `false` until publishing is configured.
 
 ## API documentation
 
