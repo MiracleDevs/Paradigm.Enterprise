@@ -1,7 +1,7 @@
 #requires -Version 7.0
-param([Parameter(Mandatory)][string]$SolutionDirectory, [Parameter(Mandatory)][string]$ProjectName)
+param([Parameter(Mandatory)][string]$SolutionDirectory, [Parameter(Mandatory)][string]$ProjectName, [bool]$ApiDocs = $true)
 $ErrorActionPreference = 'Stop'
-$hostDirectory = Join-Path $SolutionDirectory "$ProjectName.WebApi"
+$hostDirectory = Join-Path (Resolve-Path -LiteralPath $SolutionDirectory).Path "$ProjectName.WebApi"
 $hostAssembly = Join-Path $hostDirectory "bin/Release/net10.0/$ProjectName.WebApi.dll"
 foreach ($environmentName in 'Development', 'Production') {
     $portReservation = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
@@ -34,7 +34,7 @@ foreach ($environmentName in 'Development', 'Production') {
             } catch { Start-Sleep -Milliseconds 250 }
         }
         if (-not $ready) { throw 'Host did not start.' }
-        if ($environmentName -eq 'Development') {
+        if ($environmentName -eq 'Development' -and $ApiDocs) {
             $openapiResponse = Invoke-WebRequest -Uri "http://127.0.0.1:$port/openapi/v1.json" -TimeoutSec 5
             $swaggerResponse = Invoke-WebRequest -Uri "http://127.0.0.1:$port/swagger/v1/swagger.json" -TimeoutSec 5
             $document = $openapiResponse.Content | ConvertFrom-Json
@@ -51,7 +51,7 @@ foreach ($environmentName in 'Development', 'Production') {
                 $response = Invoke-WebRequest -Uri "http://127.0.0.1:$port$documentationRoute" -TimeoutSec 5 -SkipHttpErrorCheck
                 if ($response.StatusCode -ne 404) { throw "Documentation is exposed in Production: $documentationRoute" }
             }
-            Write-Output 'Production checks passed: Scalar, OpenAPI, and Swagger documentation routes all return 404.'
+            Write-Output "$environmentName checks passed: disabled Scalar, OpenAPI, and Swagger routes all return 404."
         }
     } catch {
         if (-not $hostProcess.HasExited) { $hostProcess.Kill($true) }

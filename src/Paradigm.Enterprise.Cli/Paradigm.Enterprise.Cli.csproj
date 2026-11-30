@@ -7,7 +7,7 @@
     <Authors>Miracle Devs</Authors>
     <Company>Miracle Devs</Company>
     <Product>Paradigm Enterprise CLI</Product>
-    <Description>API discovery, diagnostics, semantic checks, dependency audits, and explicit source generation for Paradigm.Enterprise applications.</Description>
+    <Description>Interactive solution creation, API discovery, diagnostics, semantic checks, dependency audits, and explicit source generation for Paradigm.Enterprise applications.</Description>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>paradigm</ToolCommandName>
     <PackageId>Paradigm.Enterprise.Cli</PackageId>
@@ -25,5 +25,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="/" />
+    <EmbeddedResource Include="../../templates/web-api/src/.template.config/template.json" LogicalName="Paradigm.WebApiTemplate.json" />
+    <EmbeddedResource Include="../../templates/web-api/src/.template.config/dotnetcli.host.json" LogicalName="Paradigm.WebApiTemplate.Cli.json" />
   </ItemGroup>
 </Project>

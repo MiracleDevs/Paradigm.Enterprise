@@ -9,7 +9,7 @@
     <IsPackable>true</IsPackable>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <Authors>Miracle Devs</Authors>
-    <Description>A layered Paradigm.Enterprise Web API solution with Aspire orchestration, NuGet Central Package Management and Scalar API documentation.</Description>
+    <Description>A configurable layered Paradigm.Enterprise Web API solution with four database engines, optional Aspire resources, telemetry, API documentation, and code-generation tooling.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>

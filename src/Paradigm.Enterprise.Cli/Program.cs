@@ -14,6 +14,7 @@ var handlers = new ICliCommandHandler[]
 {
     new HelpCommandHandler(),
     new VersionCommandHandler(),
+    new NewCommandHandler(Console.In, Console.Error, Console.IsInputRedirected, TemplateDotNetRunner.RunAsync),
     new DoctorCommandHandler(projects, assets),
     new ApiSearchCommandHandler(metadataLoader, api),
     new ApiShowCommandHandler(metadataLoader, api),

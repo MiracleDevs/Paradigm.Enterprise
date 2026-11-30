@@ -185,6 +185,7 @@ try {
     Assert-NoApplicationPackages $generatedRoot
     & (Join-Path $PSScriptRoot 'test-host.ps1') -SolutionDirectory $generatedRoot -ProjectName $applicationName
     & (Join-Path $PSScriptRoot 'test-apphost.ps1') -SolutionDirectory $generatedRoot -ProjectName $applicationName
+    & (Join-Path $PSScriptRoot 'tests/template-options.tests.ps1') -TemplatePackage $packageFile -NuGetConfig $nugetConfig -PackageCache $packageCache -WorkDirectory (Join-Path $workRoot 'options')
 
     $localPackages = @(Get-ChildItem -LiteralPath $frameworkFeed -Filter '*.nupkg' -File)
     $verifiedFrameworkIds = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)

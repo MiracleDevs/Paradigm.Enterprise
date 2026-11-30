@@ -35,8 +35,14 @@ internal class Application
     public async Task ExecuteAsync()
     {
         _serviceProvider.GetRequiredService<JsonContextGenerator>().GenerateCode();
+#if (!NonSqlServer)
         _serviceProvider.GetRequiredService<StoredProcedureMapperGenerator>().GenerateCode();
+#endif
+#if (!NoApiDocs)
         await _serviceProvider.GetRequiredService<ProxiesGenerator>().GenerateCodeAsync();
+#else
+        await Task.CompletedTask;
+#endif
     }
 
     #endregion

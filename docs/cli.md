@@ -32,6 +32,7 @@ The command signatures below use bare `paradigm` for readability. With the recom
 ## Complete command reference
 
 ```text
+paradigm new [--name <name>] [--output <directory>] [--database sqlserver|postgresql|mysql|oracle] [--aspire true|false] [--redis true|false] [--storage true|false] [--api-docs true|false] [--application-insights true|false] [--code-generator true|false] [--no-interactive] [--dry-run] [--format text|json]
 paradigm doctor [--project <path>] [--format text|json]
 paradigm api search <query> [--project <path>] [--framework <tfm>] [--package <name>] [--limit <1-100>] [--format text|json]
 paradigm api show <symbol> [--project <path>] [--framework <tfm>] [--package <name>] [--format text|json]
@@ -51,6 +52,21 @@ paradigm --version
 `help`, `--help`, or no arguments print the same reference. Unknown commands, missing required values, unsupported options, and invalid values print an error and return exit code `2`.
 
 ## Common options and path resolution
+
+`paradigm new` runs the Web API creation wizard in an interactive text terminal.
+Install the matching `Paradigm.Enterprise.Templates.WebApi` package with
+`dotnet new install` first. The wizard uses the template's embedded parameter
+definitions, previews files, and confirms before generating. Its database choices
+are SQL Server, PostgreSQL, MySQL, and Oracle. Optional features are Aspire,
+Redis, blob storage, API documentation, Application Insights, and the
+code-generator project. Redis and storage include Aspire automatically.
+
+Use `--no-interactive` for automation, or `--dry-run` to preview without writing.
+Redirected input and `--format json` also suppress prompts and require `--name`.
+The default output directory is `src/api`. The command invokes the installed
+`dotnet new paradigm-webapi` template without `--force`, automatic package
+installation, upgrades, restore, or application startup. See the
+[template options](../templates/web-api/README.md#choose-database-and-features).
 
 `--project` accepts a directory, a `.csproj`, a `.sln`, or a `.slnx`. When omitted, resolution starts in the current directory. A directory containing more than one solution requires an explicit solution path. Commands that operate on a solution process every listed C# project.
 

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/dotnetcli.host",
+  "symbolInfo": {
+    "Database": {
+      "shortName": "",
+      "longName": "database"
+    },
+    "Aspire": {
+      "shortName": "",
+      "longName": "aspire"
+    },
+    "Redis": {
+      "shortName": "",
+      "longName": "redis"
+    },
+    "Storage": {
+      "shortName": "",
+      "longName": "storage"
+    },
+    "ApiDocs": {
+      "shortName": "",
+      "longName": "api-docs"
+    },
+    "ApplicationInsights": {
+      "shortName": "",
+      "longName": "application-insights"
+    },
+    "CodeGenerator": {
+      "shortName": "",
+      "longName": "code-generator"
+    }
+  }
+}

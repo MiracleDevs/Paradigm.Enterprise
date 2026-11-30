@@ -1,13 +1,42 @@
 using Microsoft.Extensions.Configuration;
 using Paradigm.Enterprise.Aspire.Hosting;
+#if (!NonSqlServer)
 //using Paradigm.Enterprise.Aspire.DatabaseBootstrap.SqlServer;
 //using Paradigm.Web.ApiTemplate.AppHost.Extensions;
+#endif
 
 var builder = ParadigmDistributedApplication.CreateBuilder(args);
-
 var databaseName = RequireSetting(builder.Configuration, "Database:Name", "Database__Name");
 var databasePassword = RequireSetting(builder.Configuration, "Database:Password", "Database__Password");
 
+#if (PostgreSql)
+var databaseReference = builder.AddParadigmPostgreSqlDatabase(new ParadigmPostgreSqlDatabaseOptions
+{
+    DatabaseName = databaseName,
+    Password = databasePassword,
+    DatabaseResourceName = "sampleconnection",
+    ConnectionName = "SampleConnection",
+    DataVolumeName = "Paradigm.Web.ApiTemplate-postgres".ToLowerInvariant()
+});
+#elif (MySql)
+var databaseReference = builder.AddParadigmMySqlDatabase(new ParadigmMySqlDatabaseOptions
+{
+    DatabaseName = databaseName,
+    Password = databasePassword,
+    DatabaseResourceName = "sampleconnection",
+    ConnectionName = "SampleConnection",
+    DataVolumeName = "Paradigm.Web.ApiTemplate-mysql".ToLowerInvariant()
+});
+#elif (Oracle)
+var databaseReference = builder.AddParadigmOracleDatabase(new ParadigmOracleDatabaseOptions
+{
+    DatabaseName = databaseName,
+    Password = databasePassword,
+    DatabaseResourceName = "sampleconnection",
+    ConnectionName = "SampleConnection",
+    DataVolumeName = "Paradigm.Web.ApiTemplate-oracle".ToLowerInvariant()
+});
+#else
 var databaseReference = builder.AddParadigmSqlServerDatabase(new ParadigmSqlServerDatabaseOptions
 {
     DatabaseName = databaseName,
@@ -52,20 +81,22 @@ databasePasswordResource.WithParentRelationship(sqlServer);
 //    .WaitFor(sqlServer)
 //    .WithParentRelationship(sqlServer);
 
-// Optional blob storage and storage explorer. Enable storage before its explorer.
-//var storage = builder.AddAzureStorage("storage")
-//    .RunAsEmulator(emulator => emulator
-//        .WithContainerName("Paradigm.Web.ApiTemplate-storage-emulator".ToLowerInvariant())
-//        .WithDataVolume("Paradigm.Web.ApiTemplate-azurite-data".ToLowerInvariant())
-//        .WithLifetime(ContainerLifetime.Session)
-//        .WithBlobPort(10010)
-//        .WithQueuePort(10011)
-//        .WithTablePort(10012)
-//        .WithArgs("--skipApiVersionCheck"));
-//
-//var blobStorage = storage.AddBlobs("BlobStorageConnection")
-//    .WithParentRelationship(storage);
-//
+#endif
+
+#if (Storage)
+var storage = builder.AddAzureStorage("storage")
+    .RunAsEmulator(emulator => emulator
+        .WithContainerName("Paradigm.Web.ApiTemplate-storage-emulator".ToLowerInvariant())
+        .WithDataVolume("Paradigm.Web.ApiTemplate-azurite-data".ToLowerInvariant())
+        .WithLifetime(ContainerLifetime.Session)
+        .WithBlobPort(10010)
+        .WithQueuePort(10011)
+        .WithTablePort(10012)
+        .WithArgs("--skipApiVersionCheck"));
+
+var blobStorage = storage.AddBlobs("BlobStorageConnection")
+    .WithParentRelationship(storage);
+
 //var storageExplorer = builder
 //    .AddContainer("storage-explorer", "sebagomez/azurestorageexplorer")
 //    .WithContainerName("Paradigm.Web.ApiTemplate-storage-explorer".ToLowerInvariant())
@@ -76,14 +107,19 @@ databasePasswordResource.WithParentRelationship(sqlServer);
 //    .WaitFor(storage)
 //    .WithParentRelationship(storage);
 
-// Optional Redis cache.
-//var redis = builder.AddRedis("redis", port: 6380)
-//    .WithContainerName("Paradigm.Web.ApiTemplate-redis-cache".ToLowerInvariant())
-//    .WithPassword(null);
-//
-//var redisCacheConnection = builder.AddConnectionString("RedisCacheConnection", redis.Resource.ConnectionStringExpression)
-//    .WithParentRelationship(redis);
+#endif
 
+#if (Redis)
+var redis = builder.AddRedis("redis", port: 6380)
+    .WithContainerName("Paradigm.Web.ApiTemplate-redis-cache".ToLowerInvariant())
+    .WithPassword(null);
+
+var redisCacheConnection = builder.AddConnectionString("RedisCacheConnection", redis.Resource.ConnectionStringExpression)
+    .WithParentRelationship(redis);
+
+#endif
+
+#if (!NonSqlServer)
 // Optional database bootstrap: the template does not include a database project,
 // DACPAC/BACPAC, or docker/DatabaseBootstrap/Dockerfile. Supply these before enabling
 // the bootstrap, reset command, and API completion wait together.
@@ -105,14 +141,19 @@ databasePasswordResource.WithParentRelationship(sqlServer);
 //
 //sqlServer.WithResetDatabaseCommand(database, databaseBootstrap);
 
+#endif
+
 var api = builder.AddProject<Projects.Paradigm_Web_ApiTemplate_WebApi>("api", launchProfileName: "https")
     .WithParadigmInfrastructure(databaseReference);
-
-// Enable these API dependencies along with their corresponding resources above.
+#if (!NonSqlServer)
 //api.WaitForCompletion(databaseBootstrap);
-//api.WithReference(blobStorage);
-//api.WithReference(redisCacheConnection).WaitFor(redis);
-
+#endif
+#if (Redis)
+api.WithReference(redisCacheConnection).WaitFor(redis);
+#endif
+#if (Storage)
+api.WithReference(blobStorage).WaitFor(storage);
+#endif
 // Optional web client: supply src/client/package.json and its start script first.
 // WorkingDirectory assumes this solution is generated under src/api.
 //var client = builder.AddParadigmJavaScriptClient(

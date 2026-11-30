@@ -6,7 +6,9 @@ using Paradigm.Web.ApiTemplate.WebApi.JsonSerializerContexts;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 //using Microsoft.Identity.Web;
+#if (!NoApiDocs)
 using Microsoft.OpenApi;
+#endif
 using Paradigm.Enterprise.Data.SqlServer.Context;
 using Paradigm.Enterprise.Data.SqlServer.Extensions;
 using Paradigm.Enterprise.Data.Uow;
@@ -15,14 +17,20 @@ using Paradigm.Enterprise.Domain.Uow;
 using Paradigm.Enterprise.Providers.Utils;
 using Paradigm.Enterprise.WebApi.Exceptions.Handlers;
 using Paradigm.Enterprise.WebApi.Extensions;
+#if (!NoApiDocs)
 using Scalar.AspNetCore;
+#endif
 
 var builder = WebApplication.CreateBuilder(args);
+#if (!NoApplicationInsights)
 builder.Services.AddApplicationInsightsTelemetry();
+#endif
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
+#if (!NoApplicationInsights)
 builder.Logging.AddApplicationInsights();
+#endif
 
 var configuration = builder.Configuration;
 
@@ -38,8 +46,11 @@ builder.Services.AddControllers(o => o.SuppressImplicitRequiredAttributeForNonNu
         // TODO: add auto-generated JsonContexts here
         o.JsonSerializerOptions.TypeInfoResolverChain.Add(ApiModelsJsonContext.Default);
     });
+#if (!NoApiDocs)
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddHealthChecks().AddDbContextCheck<SampleDbContext>("Sql Server");
+#endif
+builder.Services.AddHealthChecks().AddDbContextCheck<SampleDbContext>("Database");
+#if (!NoApiDocs)
 builder.Services.AddSwaggerGen(opt =>
 {
 	opt.SwaggerDoc("v1", new OpenApiInfo
@@ -75,6 +86,8 @@ builder.Services.AddSwaggerGen(opt =>
 	});
 });
 
+#endif
+
 const string corsPolicy = "CorsPolicy";
 builder.Services.AddCors(o => o.AddPolicy(corsPolicy,
     b => b.AllowAnyOrigin()
@@ -102,12 +115,15 @@ builder.Services
 var app = builder.Build();
 var env = app.Services.GetRequiredService<IWebHostEnvironment>();
 
+#if (!NoApiDocs)
 if (env.IsDevelopment())
 {
     app.UseSwagger();
     app.MapSwagger("/openapi/{documentName}.json");
     app.MapScalarApiReference();
 }
+
+#endif
 
 app.UseCors(corsPolicy);
 app.UseHttpsRedirection();

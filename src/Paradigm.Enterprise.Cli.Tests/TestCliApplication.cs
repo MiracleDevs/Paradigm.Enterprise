@@ -19,6 +19,7 @@ internal static class TestCliApplication
         {
             new HelpCommandHandler(),
             new VersionCommandHandler(),
+            new NewCommandHandler(TextReader.Null, error, true, TemplateDotNetRunner.RunAsync),
             new DoctorCommandHandler(projects, assets),
             new ApiSearchCommandHandler(metadataLoader, api),
             new ApiShowCommandHandler(metadataLoader, api),

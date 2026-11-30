@@ -10,8 +10,12 @@ var host = Host.CreateDefaultBuilder(args)
     .ConfigureServices((hostingContext, services) =>
     {
         services.AddTransient<JsonContextGenerator>();
+#if (!NonSqlServer)
         services.AddTransient<StoredProcedureMapperGenerator>();
+#endif
+#if (!NoApiDocs)
         services.AddTransient<ProxiesGenerator>();
+#endif
         services.AddSingleton<Application>();
     })
     .Build();

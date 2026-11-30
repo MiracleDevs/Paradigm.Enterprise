@@ -10,13 +10,21 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<!--#if (ApplicationInsights) -->
 		<PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" />
+		<!--#endif -->
+		<!--#if (ApiDocs) -->
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+		<!--#endif -->
 		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
 		<PackageReference Include="Microsoft.Identity.Web" />
 		<PackageReference Include="Paradigm.Enterprise.WebApi" />
+		<!--#if (ApiDocs) -->
 		<PackageReference Include="Scalar.AspNetCore" />
+		<!--#endif -->
+		<!--#if (ApiDocs) -->
 		<PackageReference Include="Swashbuckle.AspNetCore" />
+		<!--#endif -->
 	</ItemGroup>
 
 	<ItemGroup>
