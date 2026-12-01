@@ -33,6 +33,6 @@
   </ItemGroup>
 
   <Target Name="VerifyTemplateVersions" BeforeTargets="GenerateNuspec">
-    <Exec Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildThisFileDirectory)../../build/templates/update-templates.ps1&quot; -Check" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../../build/Release.proj" Targets="CheckTemplates" />
   </Target>
 </Project>

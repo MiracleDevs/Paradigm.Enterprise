@@ -26,13 +26,6 @@ for requirement in dotnet python; do
     fi
 done
 
-if command -v pwsh >/dev/null 2>&1; then
-    POWERSHELL="pwsh"
-else
-    echo "PowerShell 7 (pwsh) is required for release and template validation." >&2
-    exit 1
-fi
-
 QUALITY_TEMPORARY="$(mktemp -d "${TMPDIR:-/tmp}/paradigm-quality.XXXXXX")"
 ARTIFACTS_DIRECTORY="$QUALITY_TEMPORARY/artifacts"
 TOOLS_DIRECTORY="$QUALITY_TEMPORARY/tools"
@@ -51,7 +44,8 @@ step() {
 cd "$REPOSITORY_ROOT"
 
 step "Validate release and template versions"
-"$POWERSHELL" -NoProfile -NonInteractive -File build/verify-version.ps1
+bash build/verify-version.sh
+bash build/tests/release.tests.sh
 
 step "Restore"
 dotnet tool restore
@@ -68,11 +62,11 @@ dotnet build example/ExampleApp.sln --configuration Release --no-restore
 dotnet test example/ExampleApp.sln --configuration Release --no-build
 
 step "Validate and pack the Web API template"
-"$POWERSHELL" -NoProfile -NonInteractive -File build/templates/verify-templates.ps1 -FrameworkPackages "$ARTIFACTS_DIRECTORY" -PackageOutputDirectory "$ARTIFACTS_DIRECTORY"
-"$POWERSHELL" -NoProfile -NonInteractive -File build/templates/tests/template-maintenance.tests.ps1
+bash build/templates/verify-templates.sh --framework-packages "$ARTIFACTS_DIRECTORY" --package-output-directory "$ARTIFACTS_DIRECTORY"
+bash build/templates/tests/template-maintenance.tests.sh
 
 step "Install and test the packed Paradigm CLI"
-VERSION="$("$POWERSHELL" -NoProfile -NonInteractive -Command '([xml](Get-Content -Raw "build/Paradigm.Version.props")).Project.PropertyGroup.ParadigmEnterpriseVersion')"
+VERSION="$(bash build/verify-version.sh --print-version)"
 VERSION="${VERSION//$'\r'/}"
 dotnet tool install --tool-path "$TOOLS_DIRECTORY" --add-source "$ARTIFACTS_DIRECTORY" --no-cache Paradigm.Enterprise.Cli --version "$VERSION"
 

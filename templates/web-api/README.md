@@ -124,7 +124,7 @@ also be restored and built directly through `src/Paradigm.Web.ApiTemplate.slnx`.
 | `Paradigm.Enterprise.Templates.WebApi.csproj` | NuGet template packaging project |
 | `build/` | Package build and local installation scripts |
 
-Use the .NET 10 SDK, PowerShell 7, and Bash (Git Bash on Windows). From the
+Use the .NET 10 SDK and Bash (Git Bash on Windows). From the
 Paradigm.Enterprise repository root, build and install the local package:
 
 ```bash
@@ -152,34 +152,38 @@ using that same source path before switching to the packaged template.
 ## Release maintenance
 
 After adding the new release's changelog entry, run
-`pwsh build/set-version.ps1 -Version <new-version>`. It updates framework and
+`bash build/set-version.sh <new-version>`. It updates framework and
 plugin metadata and synchronizes the template's central versions. The existing
 `bash build/increment.version.sh <old-version> <new-version>` entry point uses the
-same command.
+same SDK-based metadata checks. Release preparation, template packaging, and full
+integration validation use Bash and the .NET SDK without PowerShell, Python, or
+jq. Bash is the single shell entry point for these operations.
 
 For dependency changes without a release-version change:
 
-```powershell
-pwsh build/templates/update-templates.ps1
-pwsh build/templates/update-templates.ps1 -Check
+```bash
+bash build/templates/update-templates.sh
+bash build/templates/update-templates.sh --check
+bash build/verify-version.sh
 ```
 
 Synchronization copies shared package versions from `src/Directory.Packages.props`,
 aligns all Paradigm references through `ParadigmEnterpriseVersion`, and preserves
 template-only package pins. To validate against packages built from this checkout:
 
-```powershell
+```bash
 dotnet pack src/Paradigm.Enterprise.slnx --configuration Release --output artifacts
-pwsh build/templates/verify-templates.ps1 -FrameworkPackages artifacts
+bash build/templates/verify-templates.sh --framework-packages artifacts
+bash build/templates/tests/template-maintenance.tests.sh
 ```
 
-Validation builds the source and a freshly generated solution, checks package
-contents and CPM discovery, verifies exact local framework package hashes, and
+The full Bash validation suite builds the source and a freshly generated solution,
+checks package contents and CPM discovery, verifies exact local framework package hashes, and
 checks the Development and Production documentation routes. Installation tests
 exercise the local installer through repeat installation, same-version content
 replacement, upgrades, downgrades, removal, and reinstallation. They also check
 that a missing local package preserves the installed template. Validation uses
-isolated template hives and a package cache. Add `-KeepWorkDirectory` to retain a
+isolated template hives and a package cache. Add `--keep-work-directory` to retain a
 successful run's generated solution; failed runs retain their work directory
 automatically.
 

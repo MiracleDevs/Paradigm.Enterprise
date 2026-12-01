@@ -1,0 +1,22 @@
+<Project DefaultTargets="VerifyVersion">
+  <PropertyGroup>
+    <ReleaseRepositoryRoot Condition="'$(ReleaseRepositoryRoot)' == ''">$(MSBuildThisFileDirectory)..</ReleaseRepositoryRoot>
+  </PropertyGroup>
+  <UsingTask TaskName="ParadigmReleaseMetadata" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)ParadigmReleaseMetadata.cs" />
+    </Task>
+  </UsingTask>
+  <Target Name="UpdateTemplates">
+    <ParadigmReleaseMetadata RepositoryRoot="$(ReleaseRepositoryRoot)" Operation="UpdateTemplates" />
+  </Target>
+  <Target Name="CheckTemplates">
+    <ParadigmReleaseMetadata RepositoryRoot="$(ReleaseRepositoryRoot)" Operation="CheckTemplates" />
+  </Target>
+  <Target Name="SetVersion">
+    <ParadigmReleaseMetadata RepositoryRoot="$(ReleaseRepositoryRoot)" Operation="SetVersion" Version="$(ReleaseVersion)" ExpectedVersion="$(ExpectedReleaseVersion)" />
+  </Target>
+  <Target Name="VerifyVersion">
+    <ParadigmReleaseMetadata RepositoryRoot="$(ReleaseRepositoryRoot)" Operation="VerifyVersion" />
+  </Target>
+</Project>

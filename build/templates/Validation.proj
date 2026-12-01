@@ -1,0 +1,8 @@
+<Project DefaultTargets="Run">
+  <UsingTask TaskName="ParadigmTemplateValidation" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <Task><Code Type="Class" Language="cs" Source="$(MSBuildThisFileDirectory)ParadigmTemplateValidation.cs" /></Task>
+  </UsingTask>
+  <Target Name="Run">
+    <ParadigmTemplateValidation Operation="$(ValidationOperation)" RepositoryRoot="$(MSBuildThisFileDirectory)../.." />
+  </Target>
+</Project>

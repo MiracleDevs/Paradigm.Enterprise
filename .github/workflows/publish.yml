@@ -36,13 +36,14 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Validate release version
-        shell: pwsh
+        shell: bash
         run: |
-          ./build/verify-version.ps1
-          $version = ([xml](Get-Content -Raw build/Paradigm.Version.props)).Project.PropertyGroup.ParadigmEnterpriseVersion
-          if ($env:GITHUB_REF_NAME -cne "v$version") {
-            throw "Release tag '$env:GITHUB_REF_NAME' must match v$version from build/Paradigm.Version.props."
-          }
+          bash build/verify-version.sh
+          version="$(bash build/verify-version.sh --print-version)"
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Release tag '$GITHUB_REF_NAME' must match v$version from build/Paradigm.Version.props." >&2
+            exit 1
+          fi
 
       - name: Restore
         run: dotnet restore src/Paradigm.Enterprise.slnx
@@ -56,9 +57,9 @@ jobs:
         run: dotnet pack src/Paradigm.Enterprise.slnx --configuration Release --no-build --property:CopyLocalLockFileAssemblies=true --output artifacts
 
       - name: Validate and pack the Web API template
-        timeout-minutes: 10
-        shell: pwsh
-        run: ./build/templates/verify-templates.ps1 -FrameworkPackages artifacts -PackageOutputDirectory artifacts
+        timeout-minutes: 20
+        shell: bash
+        run: bash build/templates/verify-templates.sh --framework-packages artifacts --package-output-directory artifacts
 
       - name: Upload packages
         uses: actions/upload-artifact@v7
