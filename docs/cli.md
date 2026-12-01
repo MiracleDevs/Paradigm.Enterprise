@@ -66,7 +66,7 @@ Redirected input and `--format json` also suppress prompts and require `--name`.
 The default output directory is `src/api`. The command invokes the installed
 `dotnet new paradigm-webapi` template without `--force`, automatic package
 installation, upgrades, restore, or application startup. See the
-[template options](../templates/web-api/README.md#choose-database-and-features).
+[template options](https://github.com/MiracleDevs/Paradigm.Enterprise/blob/main/templates/web-api/README.md#choose-database-and-features).
 
 `--project` accepts a directory, a `.csproj`, a `.sln`, or a `.slnx`. When omitted, resolution starts in the current directory. A directory containing more than one solution requires an explicit solution path. Commands that operate on a solution process every listed C# project.
 
