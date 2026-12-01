@@ -28,30 +28,45 @@ state. Packaging inherits the framework version and rejects central-version drif
 ## Synchronize release versions
 
 After writing the release notes in `CHANGELOG.md`, run
-`pwsh build/set-version.ps1 -Version <new-version>` using PowerShell 7. It updates
+`bash build/set-version.sh <new-version>`. It updates
 the shared release version, plugin metadata, and template central versions. A
 failed synchronization restores the original version metadata.
 
-For shared dependency changes, run `pwsh build/templates/update-templates.ps1`. Its `-Check`
+For shared dependency changes, run `bash build/templates/update-templates.sh`. Its `--check`
 mode detects drift without writing files. The synchronizer takes the release
 version from `build/Paradigm.Version.props` and shared package versions from
 `src/Directory.Packages.props`. Template-only pins remain owned by the template.
 Shared entries must have unambiguous, unconditional literal versions for automatic
 synchronization. All template Paradigm references use `$(ParadigmEnterpriseVersion)`.
 
-`build/verify-version.ps1`, direct template packaging, PR quality checks, and tagged
+`bash build/verify-version.sh`, direct template packaging, PR quality checks, and tagged
 releases enforce synchronization. The release workflow includes the validated
 template package in the same NuGet artifact as the framework packages.
 
+Release preparation and template packaging require only the .NET SDK; the shell
+entry points use Bash. `build/Release.proj` compiles the shared metadata task with
+the SDK's built-in Roslyn task factory, validates XML and JSON with platform
+libraries, and performs no restore. Bash is the single shell entry point.
+Run `bash build/tests/release.tests.sh`
+to check stable/prerelease bumps, failure safety, version and changelog guards,
+dependency synchronization, CRLF metadata, and paths with spaces without PowerShell.
+
 ## Validate generation
 
-Build and pack the framework, then run the maintained validation pipeline:
+Build and pack the framework, then run the maintained Bash validation pipeline:
 
-```powershell
+```bash
 dotnet pack src/Paradigm.Enterprise.slnx --configuration Release --output artifacts
-pwsh build/templates/verify-templates.ps1 -FrameworkPackages artifacts
-pwsh build/templates/tests/template-maintenance.tests.ps1
+bash build/templates/verify-templates.sh --framework-packages artifacts --package-output-directory artifacts
+bash build/templates/tests/template-maintenance.tests.sh
 ```
+
+The entire template suite needs Bash and the .NET SDK. It does not invoke
+PowerShell or require Python, jq, curl, or zip utilities. Bash owns the command
+sequence and cleanup; `build/templates/Validation.proj` uses SDK-compiled checks
+for XML/JSON, package inventories and hashes, bounded local HTTP probes, and
+AppHost manifest checks. PR quality, publishing, and dependency-audit workflows
+use the same Bash entry points.
 
 The pipeline builds the authoring source and installs the packed native template
 into an isolated hive. It exercises a dry run, generates a named solution, checks
@@ -69,7 +84,14 @@ dedicated template packaging project produces a NuGet package.
 The generated app restores into a fresh cache with Paradigm packages restricted
 to the supplied local feed. This prevents a previously cached package of the same
 version from hiding a compatibility failure. Successful runs remove their scratch
-directory; `-KeepWorkDirectory` retains it, and failures always preserve it.
+directory; `--keep-work-directory` retains it, and failures always preserve it.
+
+Validation also exercises eleven database/feature combinations, checks that
+disabled files and packages are absent, and verifies exact local framework
+package hashes for each generated solution. Installation tests use private
+fixture package versions and isolated hives to cover repeat installation,
+same-version rebuilds, upgrades, downgrades, removal, reinstallation, and keeping
+an installed template usable when a local package is missing.
 
 Restore and build the generated solution as well as the authoring source. When
 checking an unpublished framework version, restore against packages packed from

@@ -12,7 +12,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!--#if (ApiDocs) -->
     <PackageReference Include="NSwag.CodeGeneration.TypeScript" />
+    <!--#endif -->
   </ItemGroup>
 
   <ItemGroup>

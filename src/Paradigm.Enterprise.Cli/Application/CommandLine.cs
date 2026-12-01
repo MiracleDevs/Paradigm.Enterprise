@@ -10,6 +10,7 @@ internal static class CommandLine
         Paradigm.Enterprise CLI
 
         Usage:
+          paradigm new [--name <name>] [--output <directory>] [--database sqlserver|postgresql|mysql|oracle] [--aspire true|false] [--redis true|false] [--storage true|false] [--api-docs true|false] [--application-insights true|false] [--code-generator true|false] [--no-interactive] [--dry-run] [--format text|json]
           paradigm doctor [--project <path>] [--format text|json]
           paradigm api search <query> [--project <path>] [--framework <tfm>] [--package <name>] [--limit <1-100>] [--format text|json]
           paradigm api show <symbol> [--project <path>] [--framework <tfm>] [--package <name>] [--format text|json]
@@ -32,6 +33,8 @@ internal static class CommandLine
 
     public static bool TryParse(string[] args, out ParsedCommand? command, out string? error)
     {
+        if (args.Length > 0 && args[0] == "new")
+            return NewCommandLine.TryParse(args[1..], out command, out error);
         command = null;
         error = null;
         if (args.Length == 0 || args[0] is "-h" or "--help" or "help")

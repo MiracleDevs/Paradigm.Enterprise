@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+Version `1.1.3`
+
+- Added `Paradigm.Enterprise.Aspire.Hosting` for reusable database, Redis, blob storage emulator, and JavaScript-client orchestration, and `Paradigm.Enterprise.Aspire.ServiceDefaults` for OpenTelemetry, service discovery, resilient HTTP clients, and liveness endpoints.
+- Added `Paradigm.Enterprise.Aspire.DatabaseBootstrap.SqlServer` and `Paradigm.Enterprise.Aspire.DatabaseBootstrap.PostgreSql` for application-owned database publication containers with database dependencies and completion-based startup ordering.
+- Added managed MySQL and Oracle database containers through the official Aspire hosting integrations, alongside SQL Server and PostgreSQL, with persistent volumes, secret password parameters, and external connection-string support.
+- Added a Web API template wizard for Visual Studio project creation and `dotnet new`, with SQL Server, PostgreSQL, MySQL, and Oracle selection plus optional Aspire, Redis, blob storage, API documentation, Application Insights, and code-generation tooling. Generated solutions include the selected database adapter and register the optional AppHost under `03.Hosts`.
+- Standardized release preparation, template maintenance, integration tests, and CI entry points on Bash and the .NET SDK, removing PowerShell scripts. Expanded template validation to cover eleven database/feature combinations, installation lifecycle, exact local package hashes, API documentation routes, and Aspire resource manifests.
+
 Version `1.1.2`
 
 - Updated consuming-application skills to scaffold the Web API template into `src/api`, keep Aspire projects beside the API layers, use containing module folders and one application Data project, and require actual EF Core Power Tools generation of Domain database-first entities/views plus verified analyzer-generated interfaces. Explicitly prohibited manual or scripted substitute scaffolds and temporary stubs. Clarified typed SQL Server procedure callers and table-valued parameter support.

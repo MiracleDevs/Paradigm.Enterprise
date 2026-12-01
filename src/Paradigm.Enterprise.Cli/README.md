@@ -22,6 +22,7 @@ dotnet tool run paradigm doctor --project <solution>
 Common workflows:
 
 ```powershell
+dotnet tool run paradigm new
 dotnet tool run paradigm inspect --project <solution>
 dotnet tool run paradigm validate --project <solution>
 dotnet tool run paradigm checks run --project <solution>
@@ -29,6 +30,12 @@ dotnet tool run paradigm packages check --project <solution>
 dotnet tool run paradigm packages audit --project <solution>
 dotnet tool run paradigm checks list
 ```
+
+`paradigm new` offers an interactive Web API solution wizard with SQL Server,
+PostgreSQL, MySQL, or Oracle, plus optional Aspire, Redis, blob storage, API
+documentation, Application Insights, and code-generation tooling. Install the
+matching `Paradigm.Enterprise.Templates.WebApi` package with `dotnet new install`
+first. Use `--no-interactive` with `--name` for automation, or `--dry-run` to preview.
 
 Run `dotnet tool update Paradigm.Enterprise.Cli` from the manifest directory when intentionally updating the repository's tool version. Generation is opt-in and writes source; build the input project first and review generated changes.
 

@@ -7,10 +7,4 @@ if [[ $# -ne 2 ]]; then
     echo "Add the new release's CHANGELOG.md entry before running this command." >&2
     exit 2
 fi
-if ! command -v pwsh >/dev/null 2>&1; then
-    echo "PowerShell 7 (pwsh) is required to update release metadata and templates." >&2
-    exit 1
-fi
-
-pwsh -NoProfile -NonInteractive -File "$SCRIPT_DIRECTORY/set-version.ps1" \
-    -ExpectedVersion "$1" -Version "$2"
+exec bash "$SCRIPT_DIRECTORY/set-version.sh" "$2" "$1"

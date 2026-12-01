@@ -19,9 +19,9 @@ jobs:
       - run: dotnet restore src/Paradigm.Enterprise.slnx
       - run: dotnet build src/Paradigm.Enterprise.Cli/Paradigm.Enterprise.Cli.csproj --configuration Release --no-restore
       - name: Pack and install CLI
-        shell: pwsh
+        shell: bash
         run: |
-          $version = ([xml](Get-Content -Raw build/Paradigm.Version.props)).Project.PropertyGroup.ParadigmEnterpriseVersion
+          version="$(bash build/verify-version.sh --print-version)"
           dotnet pack src/Paradigm.Enterprise.Cli/Paradigm.Enterprise.Cli.csproj --configuration Release --no-build --output artifacts
-          dotnet tool install --tool-path .paradigm/tools --add-source artifacts --no-cache Paradigm.Enterprise.Cli --version $version
+          dotnet tool install --tool-path .paradigm/tools --add-source artifacts --no-cache Paradigm.Enterprise.Cli --version "$version"
       - run: .paradigm/tools/paradigm packages audit --project src/Paradigm.Enterprise.slnx

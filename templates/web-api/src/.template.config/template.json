@@ -1,13 +1,20 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "Miracle Devs",
-  "classifications": ["Web", "Web API", "Paradigm"],
+  "classifications": [
+    "Web",
+    "Web API",
+    "Paradigm"
+  ],
   "identity": "MiracleDevs.Paradigm.Enterprise.WebApi.CSharp",
   "name": "Paradigm Web API",
-  "description": "A layered Paradigm.Enterprise Web API solution with NuGet Central Package Management and Scalar API documentation.",
+  "description": "A configurable layered Paradigm.Enterprise Web API solution with four database engines, optional Aspire resources, telemetry, API documentation, and code-generation tooling.",
   "shortName": "paradigm-webapi",
   "sourceName": "Paradigm.Web.ApiTemplate",
   "preferNameDirectory": true,
+  "guids": [
+    "3bb58bd9-070e-4c48-b382-5f70c31fb539"
+  ],
   "tags": {
     "language": "C#",
     "type": "solution"
@@ -21,10 +28,193 @@
         ".template.config/**",
         "**/*.user",
         "**/*.suo"
+      ],
+      "modifiers": [
+        {
+          "exclude": [
+            "Paradigm.Web.ApiTemplate.AppHost/**",
+            "aspire.config.json"
+          ],
+          "condition": "!IncludeAspire"
+        },
+        {
+          "exclude": [
+            "Paradigm.Web.ApiTemplate.CodeGenerator/**"
+          ],
+          "condition": "!CodeGenerator"
+        },
+        {
+          "exclude": [
+            "Paradigm.Web.ApiTemplate.AppHost/Extensions/SqlServerBuilderExtensions.cs",
+            "Paradigm.Web.ApiTemplate.WebApi/Exceptions/Handlers/ForeignKeyExceptionMatcher.cs",
+            "Paradigm.Web.ApiTemplate.WebApi/Exceptions/Handlers/UniqueKeyExceptionMatcher.cs",
+            "Paradigm.Web.ApiTemplate.CodeGenerator/Generators/StoredProcedureMapperGenerator.cs"
+          ],
+          "condition": "NonSqlServer"
+        },
+        {
+          "condition": "!ApiDocs",
+          "exclude": [
+            "Paradigm.Web.ApiTemplate.CodeGenerator/Generators/ProxiesGenerator.cs"
+          ]
+        }
       ]
     }
   ],
   "primaryOutputs": [
-    { "path": "Paradigm.Web.ApiTemplate.slnx" }
-  ]
+    {
+      "path": "Paradigm.Web.ApiTemplate.slnx"
+    }
+  ],
+  "symbols": {
+    "Database": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "sqlserver",
+      "displayName": "Database engine",
+      "description": "Database adapter and managed Aspire database engine.",
+      "choices": [
+        {
+          "description": "Microsoft SQL Server",
+          "displayName": "SQL Server",
+          "choice": "sqlserver"
+        },
+        {
+          "description": "PostgreSQL",
+          "displayName": "PostgreSQL",
+          "choice": "postgresql"
+        },
+        {
+          "description": "Oracle MySQL",
+          "displayName": "MySQL",
+          "choice": "mysql"
+        },
+        {
+          "description": "Oracle Database",
+          "displayName": "Oracle",
+          "choice": "oracle"
+        }
+      ]
+    },
+    "Aspire": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Aspire orchestration",
+      "description": "Include the Aspire AppHost."
+    },
+    "Redis": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "displayName": "Redis cache (includes Aspire)",
+      "description": "Provision Redis and inject RedisCacheConnection into the API. Includes Aspire."
+    },
+    "Storage": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "displayName": "Blob storage (includes Aspire)",
+      "description": "Provision Azurite blob storage and inject BlobStorageConnection into the API. Includes Aspire."
+    },
+    "ApiDocs": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "API documentation",
+      "description": "Include Development-only OpenAPI, Swagger and Scalar endpoints."
+    },
+    "ApplicationInsights": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Application Insights",
+      "description": "Include Application Insights telemetry registration."
+    },
+    "CodeGenerator": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "displayName": "Code-generator project",
+      "description": "Include JSON context and TypeScript client generation; SQL Server also includes its sample mapper generator."
+    },
+    "PostgreSql": {
+      "type": "computed",
+      "value": "Database == \"postgresql\""
+    },
+    "MySql": {
+      "type": "computed",
+      "value": "Database == \"mysql\""
+    },
+    "Oracle": {
+      "type": "computed",
+      "value": "Database == \"oracle\""
+    },
+    "NonSqlServer": {
+      "type": "computed",
+      "value": "Database != \"sqlserver\""
+    },
+    "IncludeAspire": {
+      "type": "computed",
+      "value": "Aspire || Redis || Storage"
+    },
+    "NoApiDocs": {
+      "type": "computed",
+      "value": "!ApiDocs"
+    },
+    "NoApplicationInsights": {
+      "type": "computed",
+      "value": "!ApplicationInsights"
+    },
+    "DatabaseAdapter": {
+      "type": "generated",
+      "parameters": {
+        "cases": [
+          {
+            "value": "Paradigm.Enterprise.Data.SqlServer",
+            "condition": "Database == \"sqlserver\""
+          },
+          {
+            "value": "Paradigm.Enterprise.Data.PostgreSql",
+            "condition": "Database == \"postgresql\""
+          },
+          {
+            "value": "Paradigm.Enterprise.Data.MySql",
+            "condition": "Database == \"mysql\""
+          },
+          {
+            "value": "Paradigm.Enterprise.Data.Oracle",
+            "condition": "Database == \"oracle\""
+          }
+        ]
+      },
+      "replaces": "Paradigm.Enterprise.Data.SqlServer",
+      "generator": "switch"
+    },
+    "ConnectionProvider": {
+      "type": "generated",
+      "parameters": {
+        "cases": [
+          {
+            "value": "SqlServerDbContextConnectionProvider",
+            "condition": "Database == \"sqlserver\""
+          },
+          {
+            "value": "PostgreSqlDbConnectionProvider",
+            "condition": "Database == \"postgresql\""
+          },
+          {
+            "value": "MySqlDbConnectionProvider",
+            "condition": "Database == \"mysql\""
+          },
+          {
+            "value": "OracleDbConnectionProvider",
+            "condition": "Database == \"oracle\""
+          }
+        ]
+      },
+      "replaces": "SqlServerDbContextConnectionProvider",
+      "generator": "switch"
+    }
+  }
 }

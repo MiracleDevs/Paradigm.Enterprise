@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json.schemastore.org/ide.host",
+  "icon": "icon.png",
+  "symbolInfo": [
+    {
+      "name": {
+        "overrideDefaultText": true,
+        "text": "Database engine"
+      },
+      "isVisible": true,
+      "id": "Database"
+    },
+    {
+      "name": {
+        "overrideDefaultText": true,
+        "text": "Aspire orchestration"
+      },
+      "isVisible": true,
+      "id": "Aspire"
+    },
+    {
+      "name": {
+        "overrideDefaultText": true,
+        "text": "Redis cache (includes Aspire)"
+      },
+      "isVisible": true,
+      "id": "Redis"
+    },
+    {
+      "name": {
+        "overrideDefaultText": true,
+        "text": "Blob storage (includes Aspire)"
+      },
+      "isVisible": true,
+      "id": "Storage"
+    },
+    {
+      "name": {
+        "overrideDefaultText": true,
+        "text": "API documentation"
+      },
+      "isVisible": true,
+      "id": "ApiDocs"
+    },
+    {
+      "name": {
+        "overrideDefaultText": true,
+        "text": "Application Insights"
+      },
+      "isVisible": true,
+      "id": "ApplicationInsights"
+    },
+    {
+      "name": {
+        "overrideDefaultText": true,
+        "text": "Code-generator project"
+      },
+      "isVisible": true,
+      "id": "CodeGenerator"
+    }
+  ]
+}

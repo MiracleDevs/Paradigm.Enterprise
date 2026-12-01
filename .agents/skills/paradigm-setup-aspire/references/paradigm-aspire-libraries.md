@@ -12,6 +12,8 @@ Use the following extension families with their option objects:
 | --- | --- | --- |
 | SQL Server | `AddParadigmSqlServerDatabase(ParadigmSqlServerDatabaseOptions)` | Its `ParadigmSqlServerDatabaseReference` exposes managed `Server`, `Database`, and `Password` only in managed mode; attach it with `WithParadigmInfrastructure`. |
 | PostgreSQL | `AddParadigmPostgreSqlDatabase(ParadigmPostgreSqlDatabaseOptions)` | Attach its reference with `WithParadigmInfrastructure`. |
+| MySQL | `AddParadigmMySqlDatabase(ParadigmMySqlDatabaseOptions)` | Attach its reference with `WithParadigmInfrastructure`; managed mode owns a persistent container and volume. |
+| Oracle | `AddParadigmOracleDatabase(ParadigmOracleDatabaseOptions)` | Attach its reference with `WithParadigmInfrastructure`; managed mode owns a persistent container and volume. |
 | Redis | `AddParadigmRedis(ParadigmRedisOptions)` | Attach with `WithParadigmInfrastructure`. |
 | Azurite blobs | `AddParadigmBlobStorage(ParadigmBlobStorageOptions)` | Attach with `WithParadigmInfrastructure`. |
 | JavaScript dev client | `AddParadigmJavaScriptClient(ParadigmJavaScriptClientOptions, apis)` | References supplied API projects and can wait for them; supports frameworks such as Angular and React, and exposes its endpoint only when browser access is intended. |

@@ -1,11 +1,34 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <ParadigmEnterpriseVersion>1.1.2</ParadigmEnterpriseVersion>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <ParadigmEnterpriseVersion>1.1.3</ParadigmEnterpriseVersion>
   </PropertyGroup>
   <ItemGroup>
+    <!--#if (IncludeAspire) -->
+    <PackageVersion Include="MySqlConnector" Version="2.6.1" />
+    <!--#endif -->
+    <!--#if (IncludeAspire && Storage) -->
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="13.6.5" />
+    <!--#endif -->
+    <!--#if (IncludeAspire) -->
+    <PackageVersion Include="Aspire.Hosting.Docker" Version="13.6.5" />
+    <!--#endif -->
+    <!--#if (IncludeAspire) -->
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="13.6.5" />
+    <!--#endif -->
+    <!--#if (IncludeAspire && Redis) -->
+    <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
+    <!--#endif -->
+    <!--#if (IncludeAspire && !NonSqlServer) -->
+    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
+    <!--#endif -->
+    <!--#if (ApplicationInsights) -->
     <PackageVersion Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.23.0" />
+    <!--#endif -->
+    <!--#if (ApiDocs) -->
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.10" />
+    <!--#endif -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
@@ -14,13 +37,35 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.10" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Identity.Web" Version="4.13.2" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <!--#if (CodeGenerator && ApiDocs) -->
     <PackageVersion Include="NSwag.CodeGeneration.TypeScript" Version="14.8.0" />
+    <!--#endif -->
+    <!--#if (IncludeAspire && !NonSqlServer) -->
+    <PackageVersion Include="Paradigm.Enterprise.Aspire.DatabaseBootstrap.SqlServer" Version="$(ParadigmEnterpriseVersion)" />
+    <!--#endif -->
+    <!--#if (IncludeAspire) -->
+    <PackageVersion Include="Paradigm.Enterprise.Aspire.Hosting" Version="$(ParadigmEnterpriseVersion)" />
+    <!--#endif -->
     <PackageVersion Include="Paradigm.Enterprise.Data.SqlServer" Version="$(ParadigmEnterpriseVersion)" />
     <PackageVersion Include="Paradigm.Enterprise.Domain" Version="$(ParadigmEnterpriseVersion)" />
     <PackageVersion Include="Paradigm.Enterprise.Interfaces" Version="$(ParadigmEnterpriseVersion)" />
     <PackageVersion Include="Paradigm.Enterprise.Providers" Version="$(ParadigmEnterpriseVersion)" />
     <PackageVersion Include="Paradigm.Enterprise.WebApi" Version="$(ParadigmEnterpriseVersion)" />
+    <!--#if (ApiDocs) -->
     <PackageVersion Include="Scalar.AspNetCore" Version="2.18.3" />
+    <!--#endif -->
+    <!--#if (ApiDocs) -->
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+    <!--#endif -->
+    <!--#if (IncludeAspire && PostgreSql) -->
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
+    <!--#endif -->
+    <!--#if (IncludeAspire && MySql) -->
+    <PackageVersion Include="Aspire.Hosting.MySql" Version="13.6.5" />
+    <!--#endif -->
+    <!--#if (IncludeAspire && Oracle) -->
+    <PackageVersion Include="Aspire.Hosting.Oracle" Version="13.6.5" />
+    <!--#endif -->
   </ItemGroup>
 </Project>

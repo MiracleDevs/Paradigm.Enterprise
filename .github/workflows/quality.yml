@@ -17,8 +17,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Validate release and template versions
-        shell: pwsh
-        run: ./build/verify-version.ps1
+        shell: bash
+        run: bash build/verify-version.sh
+      - name: Test Bash release preparation
+        shell: bash
+        run: bash build/tests/release.tests.sh
       - name: Restore
         run: |
           dotnet tool restore
@@ -34,20 +37,20 @@ jobs:
           dotnet build example/ExampleApp.sln --configuration Release --no-restore
           dotnet test example/ExampleApp.sln --configuration Release --no-build
       - name: Validate and pack the Web API template
-        timeout-minutes: 10
-        shell: pwsh
-        run: ./build/templates/verify-templates.ps1 -FrameworkPackages artifacts -PackageOutputDirectory artifacts
+        timeout-minutes: 20
+        shell: bash
+        run: bash build/templates/verify-templates.sh --framework-packages artifacts --package-output-directory artifacts
       - name: Test version and template maintenance
-        shell: pwsh
-        run: ./build/templates/tests/template-maintenance.tests.ps1
+        shell: bash
+        run: bash build/templates/tests/template-maintenance.tests.sh
       - name: Install and test the packed Paradigm CLI
         timeout-minutes: 6
-        shell: pwsh
+        shell: bash
         run: |
-          $version = ([xml](Get-Content -Raw build/Paradigm.Version.props)).Project.PropertyGroup.ParadigmEnterpriseVersion
-          dotnet tool install --tool-path .paradigm/tools --add-source artifacts --no-cache Paradigm.Enterprise.Cli --version $version
-          $env:PARADIGM_CLI_INTEGRATION_PACKAGE = (Resolve-Path "artifacts/Paradigm.Enterprise.Cli.$version.nupkg").Path
-          $env:PARADIGM_CLI_INTEGRATION_EXECUTABLE = (Resolve-Path ".paradigm/tools/paradigm").Path
+          version="$(bash build/verify-version.sh --print-version)"
+          dotnet tool install --tool-path .paradigm/tools --add-source artifacts --no-cache Paradigm.Enterprise.Cli --version "$version"
+          export PARADIGM_CLI_INTEGRATION_PACKAGE="$(pwd)/artifacts/Paradigm.Enterprise.Cli.$version.nupkg"
+          export PARADIGM_CLI_INTEGRATION_EXECUTABLE="$(pwd)/.paradigm/tools/paradigm"
           dotnet test src/Paradigm.Enterprise.Cli.Tests/Paradigm.Enterprise.Cli.Tests.csproj --configuration Release --no-build --filter "TestCategory=Integration" --logger "console;verbosity=normal"
       - name: Deterministic quality checks
         run: |

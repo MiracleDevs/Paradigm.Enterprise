@@ -23,7 +23,7 @@ The workflow needs no stored NuGet API key. Only the publish job has `id-token: 
 
 ## Release
 
-1. Add a changelog entry and release notes for the intended version, using the existing heading format in `CHANGELOG.md`, then run `pwsh build/set-version.ps1 -Version <new-version>`. This updates `build/Paradigm.Version.props`, plugin metadata, and the template's central package versions. Run `pwsh build/verify-version.ps1` and the repository quality checks. The existing `bash build/increment.version.sh <old-version> <new-version>` command delegates to the same release-preparation script.
+1. Add a changelog entry and release notes for the intended version, using the existing heading format in `CHANGELOG.md`, then run `bash build/increment.version.sh <old-version> <new-version>` or `bash build/set-version.sh <new-version>`. This updates `build/Paradigm.Version.props`, plugin metadata, and the template's central package versions through the SDK's shared metadata checks, without PowerShell. Run `bash build/verify-version.sh` and the repository quality checks.
 2. Merge the reviewed release changes into `main` and tag that commit. For example, when the shared version is `1.1.2`:
 
    ```bash

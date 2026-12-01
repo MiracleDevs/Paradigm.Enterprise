@@ -26,8 +26,8 @@ for package-source options.
 
 For an unreleased version, or before the first template package is published,
 follow the [maintainer build and installation instructions](https://github.com/MiracleDevs/Paradigm.Enterprise/blob/main/templates/web-api/README.md#maintainers-build-and-install-from-source)
-in a reviewed Paradigm.Enterprise checkout. Those commands require PowerShell 7;
-the build/install wrappers also require Bash.
+in a reviewed Paradigm.Enterprise checkout. The build/install wrappers require
+Bash and the .NET SDK.
 
 ## Create the solution
 

@@ -1,0 +1,44 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Support dotnet run with the SDK's NuGet-provided dashboard and DCP. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+    <UserSecretsId>Paradigm.Web.ApiTemplate.AppHost-3bb58bd9-070e-4c48-b382-5f70c31fb539</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--#if (Storage) -->
+    <PackageReference Include="Aspire.Hosting.Azure.Storage" />
+    <!--#endif -->
+    <PackageReference Include="Aspire.Hosting.Docker" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <!--#if (Redis) -->
+    <PackageReference Include="Aspire.Hosting.Redis" />
+    <!--#endif -->
+    <!--#if (!NonSqlServer) -->
+    <PackageReference Include="Aspire.Hosting.SqlServer" />
+    <!--#endif -->
+    <!--#if (!NonSqlServer) -->
+    <PackageReference Include="Paradigm.Enterprise.Aspire.DatabaseBootstrap.SqlServer" />
+    <!--#endif -->
+    <PackageReference Include="Paradigm.Enterprise.Aspire.Hosting" />
+    <!--#if (PostgreSql) -->
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <!--#elseif (MySql) -->
+    <PackageReference Include="Aspire.Hosting.MySql" />
+    <!--#elseif (Oracle) -->
+    <PackageReference Include="Aspire.Hosting.Oracle" />
+    <!--#endif -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Paradigm.Web.ApiTemplate.WebApi/Paradigm.Web.ApiTemplate.WebApi.csproj" />
+  </ItemGroup>
+
+</Project>

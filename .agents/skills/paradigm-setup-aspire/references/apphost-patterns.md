@@ -10,7 +10,7 @@ Use these keys:
 
 | Key | Meaning |
 | --- | --- |
-| `Database__Provider` | `SqlServer` or `PostgreSql` |
+| `Database__Provider` | `SqlServer`, `PostgreSql`, `MySql`, or `Oracle` |
 | `Database__Mode` | `Managed` or `External` |
 | `Database__Name` | Logical and physical database name |
 | `Database__Password` | Secret password for a managed local server |
@@ -52,7 +52,7 @@ Use `/health` for readiness and `/alive` for liveness unless the existing soluti
 
 ## Managed databases
 
-Use `AddParadigmSqlServerDatabase` or `AddParadigmPostgreSqlDatabase` with managed options. These own the persistent container, data volume, connection-string resource, and consumer reference behavior. Attach the returned reference to projects with `WithParadigmInfrastructure`; do not override a managed connection string from `.env`. Use `External` mode only for an explicitly supplied connection string.
+Use `AddParadigmSqlServerDatabase`, `AddParadigmPostgreSqlDatabase`, `AddParadigmMySqlDatabase`, or `AddParadigmOracleDatabase` with managed options. These own the persistent container, data volume, connection-string resource, and consumer reference behavior. Attach the returned reference to projects with `WithParadigmInfrastructure`; do not override a managed connection string from `.env`. Use `External` mode only for an explicitly supplied connection string. MySQL and Oracle recipes provision their managed databases but do not add schema bootstrap libraries or publication jobs.
 
 Keep Aspire resource names lowercase. Name or explicitly map the database connection resource so consumers bind the canonical `ConnectionStrings:DatabaseConnection` key; do not assume the physical database name produces that alias. Verify the generated `ConnectionStrings__...` environment variable in `aspire describe`.
 
