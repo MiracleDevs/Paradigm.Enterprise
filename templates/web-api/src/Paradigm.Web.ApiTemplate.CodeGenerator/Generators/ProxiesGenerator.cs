@@ -1,3 +1,6 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using NSwag;
@@ -6,29 +9,17 @@ using NSwag.CodeGeneration.TypeScript;
 
 namespace Paradigm.Web.ApiTemplate.CodeGenerator.Generators;
 
-internal class ProxiesGenerator
+internal sealed class ProxiesGenerator
 {
-    #region Properties
+    #region Fields
 
-    /// <summary>
-    /// The configuration
-    /// </summary>
     private readonly IConfiguration _configuration;
-
-    /// <summary>
-    /// The logger
-    /// </summary>
-    private readonly ILogger _logger;
+    private readonly ILogger<ProxiesGenerator> _logger;
 
     #endregion
 
-    #region Constructor
+    #region Constructors
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ProxiesGenerator" /> class.
-    /// </summary>
-    /// <param name="configuration">The configuration.</param>
-    /// <param name="logger">The logger.</param>
     public ProxiesGenerator(IConfiguration configuration, ILogger<ProxiesGenerator> logger)
     {
         _configuration = configuration;
@@ -39,52 +30,36 @@ internal class ProxiesGenerator
 
     #region Public Methods
 
-    /// <summary>
-    /// Generates the code.
-    /// </summary>
     public async Task GenerateCodeAsync()
     {
         try
         {
-            var proxiesGeneratorConfiguration = _configuration.GetRequiredSection("proxiesGenerator");
-
-            var swaggerUrl = proxiesGeneratorConfiguration.GetValue<string?>("swaggerUrl");
-            if (string.IsNullOrEmpty(swaggerUrl))
-                throw new ArgumentNullException(nameof(swaggerUrl));
-
-            var outputFile = proxiesGeneratorConfiguration.GetValue<string?>("outputFile");
-            if (string.IsNullOrEmpty(outputFile))
-                throw new ArgumentNullException(nameof(outputFile));
-
-            var settings = proxiesGeneratorConfiguration.GetRequiredSection("typeScriptClient").Get<TypeScriptClientGeneratorSettings>()
-                ?? throw new ArgumentNullException("typeScriptClient");
-
-            _logger.LogInformation("Starting API proxies generation.");
-
+            var configuration = _configuration.GetRequiredSection("proxiesGenerator");
+            var swaggerUrl = configuration.GetValue<string>("swaggerUrl");
+            ArgumentException.ThrowIfNullOrWhiteSpace(swaggerUrl);
+            // Paths in appsettings.json are relative to this code-generator project.
+            var outputPath = configuration.GetValue<string>("outputFile");
+            ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
+            var outputFile = Path.GetFullPath(outputPath);
+            var settings = configuration.GetRequiredSection("typeScriptClient").Get<TypeScriptClientGeneratorSettings>()
+                ?? throw new InvalidOperationException("Configure proxiesGenerator.typeScriptClient.");
             if (!string.IsNullOrWhiteSpace(settings.TypeScriptGeneratorSettings.ExtensionCode))
-            {
-                var extensionCodeContent = File.ReadAllText(settings.TypeScriptGeneratorSettings.ExtensionCode);
-                settings.TypeScriptGeneratorSettings.ExtensionCode = extensionCodeContent;
-            }
-
+                settings.TypeScriptGeneratorSettings.ExtensionCode = await File.ReadAllTextAsync(
+                    Path.GetFullPath(settings.TypeScriptGeneratorSettings.ExtensionCode));
+            settings.TypeScriptGeneratorSettings.ExtensionCode ??= string.Empty;
             settings.OperationNameGenerator = new MultipleClientsFromFirstTagAndOperationIdGenerator();
 
-            _logger.LogInformation($"Generating '{outputFile}' from '{swaggerUrl}'...");
-
+            _logger.LogInformation("Generating TypeScript proxies into {OutputFile}.", outputFile);
             var document = await OpenApiDocument.FromUrlAsync(swaggerUrl);
             var code = new TypeScriptClientGenerator(document, settings).GenerateFile();
+            Directory.CreateDirectory(Path.GetDirectoryName(outputFile)!);
             await File.WriteAllTextAsync(outputFile, code);
-
-            _logger.LogInformation("Proxies generated.");
+            _logger.LogInformation("TypeScript proxy generation completed.");
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            _logger.LogError(ex.Message);
-        }
-        finally
-        {
-            _logger.LogInformation("Finished API proxies generation.");
-            _logger.LogInformation("---------------------------------------------");
+            _logger.LogError(exception, "TypeScript proxy generation failed.");
+            throw;
         }
     }
 

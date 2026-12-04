@@ -86,12 +86,24 @@ to the supplied local feed. This prevents a previously cached package of the sam
 version from hiding a compatibility failure. Successful runs remove their scratch
 directory; `--keep-work-directory` retains it, and failures always preserve it.
 
-Validation also exercises eleven database/feature combinations, checks that
+Validation also exercises fourteen database/feature/client-path combinations, checks that
 disabled files and packages are absent, and verifies exact local framework
 package hashes for each generated solution. Installation tests use private
 fixture package versions and isolated hives to cover repeat installation,
 same-version rebuilds, upgrades, downgrades, removal, reinstallation, and keeping
 an installed template usable when a local package is missing.
+
+The option matrix also executes generated Bash helpers against disposable
+repositories and bounded command stubs, covering paths with spaces, failure exit
+codes, optional client tasks, and cleanup boundaries. Node.js additionally checks
+the TypeScript postprocessor in both CommonJS and ES module repositories when
+available. Use `--scripts-only` with `build/templates/tests/template-options.tests.sh`
+to run generation and helper checks without rebuilding every solution.
+The same matrix checks the optional `build/start.sh` functions with command stubs
+and verifies that `_include.sh` does not expose startup functions:
+.NET/Docker prerequisites, repository-local tool restoration, explicit AppHost
+selection, argument forwarding, and certificate creation/reuse/failure handling.
+These checks neither start Docker resources nor install a local certificate CA.
 
 Restore and build the generated solution as well as the authoring source. When
 checking an unpublished framework version, restore against packages packed from

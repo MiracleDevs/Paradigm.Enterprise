@@ -42,7 +42,8 @@ internal sealed class NewCommandHandler(
 
             var arguments = new List<string> { "new", catalog.ShortName, "--name", name, "--output", output };
             foreach (var parameter in catalog.Parameters)
-                arguments.AddRange(["--" + parameter.Option, values[parameter.Name]]);
+                if (values[parameter.Name].Length > 0)
+                    arguments.AddRange(["--" + parameter.Option, values[parameter.Name]]);
             var preview = await runDotNet([.. arguments, "--dry-run"], cancellationToken);
             if (preview.ExitCode != 0) return Failure(preview.Output + preview.Error);
             if (options.DryRun)
@@ -77,11 +78,11 @@ internal sealed class NewCommandHandler(
 
     private async Task<string> ReadParameterAsync(TemplateParameter parameter, CancellationToken cancellationToken)
     {
-        var choices = parameter.Choices.Count == 0 ? "true/false" : string.Join('/', parameter.Choices);
+        var choices = parameter.IsBoolean ? " (true/false)" : parameter.Choices.Count > 0 ? $" ({string.Join('/', parameter.Choices)})" : string.Empty;
         while (true)
         {
-            var value = await ReadAsync($"{parameter.Label} ({choices})", parameter.DefaultValue, cancellationToken);
-            if (parameter.Choices.Count == 0)
+            var value = await ReadAsync(parameter.Label + choices, parameter.DefaultValue, cancellationToken);
+            if (parameter.IsBoolean)
                 value = value.ToLowerInvariant() switch { "y" or "yes" => "true", "n" or "no" => "false", _ => value };
             try { return parameter.Normalize(value); }
             catch (ArgumentException exception) { await prompts.WriteLineAsync(exception.Message); }

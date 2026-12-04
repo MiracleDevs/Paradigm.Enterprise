@@ -32,7 +32,7 @@ The command signatures below use bare `paradigm` for readability. With the recom
 ## Complete command reference
 
 ```text
-paradigm new [--name <name>] [--output <directory>] [--database sqlserver|postgresql|mysql|oracle] [--aspire true|false] [--redis true|false] [--storage true|false] [--api-docs true|false] [--application-insights true|false] [--code-generator true|false] [--no-interactive] [--dry-run] [--format text|json]
+paradigm new [--name <name>] [--output <directory>] [--database sqlserver|postgresql|mysql|oracle] [--aspire true|false] [--redis true|false] [--storage true|false] [--api-docs true|false] [--application-insights true|false] [--code-generator true|false] [--client-path <repository-relative-directory>] [--no-interactive] [--dry-run] [--format text|json]
 paradigm doctor [--project <path>] [--format text|json]
 paradigm api search <query> [--project <path>] [--framework <tfm>] [--package <name>] [--limit <1-100>] [--format text|json]
 paradigm api show <symbol> [--project <path>] [--framework <tfm>] [--package <name>] [--format text|json]
@@ -60,6 +60,11 @@ definitions, previews files, and confirms before generating. Its database choice
 are SQL Server, PostgreSQL, MySQL, and Oracle. Optional features are Aspire,
 Redis, blob storage, API documentation, Application Insights, and the
 code-generator project. Redis and storage include Aspire automatically.
+
+`--client-path src/client` configures an existing client relative to the repository
+root, with the API generated under `src/api`. Leaving it empty keeps client tasks
+commented out. Proxy generation also requires API documentation and code generation;
+API-only generation does not require Node.js or a running API.
 
 Use `--no-interactive` for automation, or `--dry-run` to preview without writing.
 Redirected input and `--format json` also suppress prompts and require `--name`.

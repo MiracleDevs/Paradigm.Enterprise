@@ -10,7 +10,7 @@ internal static class CommandLine
         Paradigm.Enterprise CLI
 
         Usage:
-          paradigm new [--name <name>] [--output <directory>] [--database sqlserver|postgresql|mysql|oracle] [--aspire true|false] [--redis true|false] [--storage true|false] [--api-docs true|false] [--application-insights true|false] [--code-generator true|false] [--no-interactive] [--dry-run] [--format text|json]
+          paradigm new [--name <name>] [--output <directory>] [--database sqlserver|postgresql|mysql|oracle] [--aspire true|false] [--redis true|false] [--storage true|false] [--api-docs true|false] [--application-insights true|false] [--code-generator true|false] [--client-path <repository-relative-directory>] [--no-interactive] [--dry-run] [--format text|json]
           paradigm doctor [--project <path>] [--format text|json]
           paradigm api search <query> [--project <path>] [--framework <tfm>] [--package <name>] [--limit <1-100>] [--format text|json]
           paradigm api show <symbol> [--project <path>] [--framework <tfm>] [--package <name>] [--format text|json]

@@ -40,6 +40,7 @@ public sealed class ParadigmTemplateValidation : Task
     private bool Docs => Flag("API_DOCS", true);
     private bool Generator => Flag("CODE_GENERATOR", true);
     private bool Insights => Flag("APPLICATION_INSIGHTS", true);
+    private string ClientPath => Input("CLIENT_PATH", string.Empty);
 
     #endregion
 
@@ -181,7 +182,7 @@ public sealed class ParadigmTemplateValidation : Task
             var ide = Json(EntryText(archive, "content/.template.config/ide.host.json"));
             var cli = Json(EntryText(archive, "content/.template.config/dotnetcli.host.json"));
             var parameters = Member(metadata, "symbols").Elements().Where(symbol => Value(symbol, "type") == "parameter").ToArray();
-            Require(parameters.Length == 7, "Expected database and six feature parameters.");
+            Require(parameters.Length == 8, "Expected database, six features, and the optional client path.");
             foreach (var parameter in parameters)
             {
                 var visible = Member(ide, "symbolInfo").Elements().Where(symbol => Value(symbol, "id") == JsonName(parameter) && Value(symbol, "isVisible") == "true").ToArray();
@@ -223,8 +224,34 @@ public sealed class ParadigmTemplateValidation : Task
         }
         Require(Directory.Exists(Path.Combine(Root, Application + ".AppHost")) == Aspire && File.Exists(Path.Combine(Root, "aspire.config.json")) == Aspire, "Incorrect Aspire file selection.");
         Require(Directory.Exists(Path.Combine(Root, Application + ".CodeGenerator")) == Generator, "Incorrect code-generator selection.");
+        foreach (var file in new[] { "build/_include.sh", "build/start.sh", "build/clean.sh", "build/.gitattributes" })
+            Require(File.Exists(Path.Combine(Root, file)), "Missing generated API build helper: " + file);
+        foreach (var file in new[] { "build/generate-code.sh", "build/replace-ts-variables.js" })
+            Require(File.Exists(Path.Combine(Root, file)) == Generator, "Incorrect code-generator helper selection: " + file);
+        Require(!File.Exists(Path.Combine(Root, "build/client-path.txt")), "Client paths must be rendered directly, without an extra file.");
+        foreach (var script in Directory.GetFiles(Path.Combine(Root, "build"), "*.sh"))
+            Require(!File.ReadAllText(script).Contains("\r"), "Generated Bash scripts must use LF line endings.");
+        if (Generator)
+        {
+            var proxies = Member(Json(File.ReadAllText(Path.Combine(Root, Application + ".CodeGenerator/appsettings.json"))), "proxiesGenerator");
+            var clientPath = string.IsNullOrWhiteSpace(ClientPath) ? "src/client" : ClientPath.Trim().Replace('\\', '/');
+            var prefix = "../../../" + clientPath + "/src/app/services/http/clients/";
+            Require(Value(proxies, "outputFile") == prefix + "api-proxies-angular.ts", "Incorrect direct proxy output path.");
+            Require(!proxies.Elements().Any(element => JsonName(element) == "clientPathFile"), "Unexpected proxy configuration property.");
+            var clientSettings = Member(proxies, "typeScriptClient");
+            Require(Value(clientSettings, "clientBaseClass") == "BaseClient" && bool.Parse(Value(clientSettings, "useGetBaseUrlMethod")), "Base-client defaults changed.");
+            Require(Value(Member(clientSettings, "typeScriptGeneratorSettings"), "extensionCode") == prefix + "base-client.ts", "Incorrect direct extension path.");
+            var application = File.ReadAllText(Path.Combine(Root, Application + ".CodeGenerator/Application.cs"));
+            var activeProxy = Regex.IsMatch(application, @"(?m)^\s*await _serviceProvider\.GetRequiredService<ProxiesGenerator>");
+            Require(activeProxy == (Docs && !string.IsNullOrEmpty(ClientPath)), "Incorrect proxy opt-in selection.");
+        }
         var adapter = Database == "sqlserver" ? "SqlServer" : Database == "postgresql" ? "PostgreSql" : Database == "mysql" ? "MySql" : Database == "oracle" ? "Oracle" : null;
         Require(adapter != null, "Unsupported database engine.");
+        if (Generator)
+        {
+            var mapper = Path.Combine(Root, Application + ".CodeGenerator/Generators/StoredProcedureMapperGenerator.cs");
+            Require(File.Exists(mapper) && File.ReadAllText(mapper).Contains("DatabaseProvider = \"" + adapter + "\";"), "Missing or incorrect provider-specific mapper generator.");
+        }
         var data = XmlFile(Path.Combine(Root, Application + ".Data/" + Application + ".Data.csproj")).Descendants("PackageReference").ToArray();
         Require(data.Length == 1 && (string)data[0].Attribute("Include") == "Paradigm.Enterprise.Data." + adapter, "Incorrect Data adapter.");
         var api = XmlFile(Path.Combine(Root, Application + ".WebApi/" + Application + ".WebApi.csproj"));
@@ -233,7 +260,7 @@ public sealed class ParadigmTemplateValidation : Task
         var launch = JsonFile(Path.Combine(Root, Application + ".WebApi/Properties/launchSettings.json"));
         Require(bool.Parse(Value(Member(Member(launch, "profiles"), "https"), "launchBrowser")) == Docs, "Incorrect documentation browser launch selection.");
         if (Database != "sqlserver")
-            foreach (var relative in new[] { ".AppHost/Extensions/SqlServerBuilderExtensions.cs", ".WebApi/Exceptions/Handlers/ForeignKeyExceptionMatcher.cs", ".WebApi/Exceptions/Handlers/UniqueKeyExceptionMatcher.cs", ".CodeGenerator/Generators/StoredProcedureMapperGenerator.cs" })
+            foreach (var relative in new[] { ".AppHost/Extensions/SqlServerBuilderExtensions.cs", ".WebApi/Exceptions/Handlers/ForeignKeyExceptionMatcher.cs", ".WebApi/Exceptions/Handlers/UniqueKeyExceptionMatcher.cs" })
                 Require(!File.Exists(Path.Combine(Root, Application + relative)), "SQL Server-only sample leaked into " + Database + ".");
         if (Aspire)
         {

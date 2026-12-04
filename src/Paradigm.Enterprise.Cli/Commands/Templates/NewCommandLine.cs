@@ -30,7 +30,7 @@ internal static class NewCommandLine
                 if (option == "--dry-run") { dryRun = true; continue; }
                 var parameter = WebApiTemplateCatalog.Default.Parameters.FirstOrDefault(item => "--" + item.Option == option);
                 string value;
-                if (parameter is { Choices.Count: 0 } && (index + 1 == args.Length || args[index + 1].StartsWith("--", StringComparison.Ordinal)))
+                if (parameter is { IsBoolean: true } && (index + 1 == args.Length || args[index + 1].StartsWith("--", StringComparison.Ordinal)))
                     value = "true";
                 else if (++index >= args.Length || args[index].StartsWith("--", StringComparison.Ordinal))
                     throw new ArgumentException($"Option '{option}' requires a value.");

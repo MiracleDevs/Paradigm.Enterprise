@@ -39,7 +39,9 @@
         },
         {
           "exclude": [
-            "Paradigm.Web.ApiTemplate.CodeGenerator/**"
+            "Paradigm.Web.ApiTemplate.CodeGenerator/**",
+            "build/generate-code.sh",
+            "build/replace-ts-variables.js"
           ],
           "condition": "!CodeGenerator"
         },
@@ -47,8 +49,7 @@
           "exclude": [
             "Paradigm.Web.ApiTemplate.AppHost/Extensions/SqlServerBuilderExtensions.cs",
             "Paradigm.Web.ApiTemplate.WebApi/Exceptions/Handlers/ForeignKeyExceptionMatcher.cs",
-            "Paradigm.Web.ApiTemplate.WebApi/Exceptions/Handlers/UniqueKeyExceptionMatcher.cs",
-            "Paradigm.Web.ApiTemplate.CodeGenerator/Generators/StoredProcedureMapperGenerator.cs"
+            "Paradigm.Web.ApiTemplate.WebApi/Exceptions/Handlers/UniqueKeyExceptionMatcher.cs"
           ],
           "condition": "NonSqlServer"
         },
@@ -136,7 +137,59 @@
       "datatype": "bool",
       "defaultValue": "true",
       "displayName": "Code-generator project",
-      "description": "Include JSON context and TypeScript client generation; SQL Server also includes its sample mapper generator."
+      "description": "Include JSON contexts, provider-specific stored-procedure mappers, and TypeScript client generation."
+    },
+    "ClientPath": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "",
+      "displayName": "Client application path (optional)",
+      "description": "Path relative to the repository root, such as src/client. Leave empty to keep client tasks commented out. The API solution is generated under src/api."
+    },
+    "NormalizedClientPath": {
+      "type": "generated",
+      "generator": "regex",
+      "parameters": {
+        "source": "ClientPath",
+        "steps": [
+          { "regex": "\\\\", "replacement": "/" },
+          { "regex": "^\\s+|\\s+$", "replacement": "" },
+          { "regex": "^$", "replacement": "src/client" }
+        ]
+      }
+    },
+    "JsonClientPath": {
+      "type": "generated",
+      "generator": "regex",
+      "replaces": "__CLIENT_PATH_JSON__",
+      "parameters": {
+        "source": "NormalizedClientPath",
+        "steps": [
+          { "regex": "\"", "replacement": "\\\"" },
+          { "regex": "\t", "replacement": "\\t" },
+          { "regex": "\r", "replacement": "\\r" },
+          { "regex": "\n", "replacement": "\\n" }
+        ]
+      }
+    },
+    "BashClientPath": {
+      "type": "generated",
+      "generator": "regex",
+      "replaces": "__CLIENT_PATH_BASH__",
+      "parameters": {
+        "source": "NormalizedClientPath",
+        "steps": [
+          { "regex": "'", "replacement": "'\"'\"'" }
+        ]
+      }
+    },
+    "HasClientPath": {
+      "type": "computed",
+      "value": "ClientPath != \"\""
+    },
+    "IncludeClientProxies": {
+      "type": "computed",
+      "value": "CodeGenerator && ApiDocs && HasClientPath"
     },
     "PostgreSql": {
       "type": "computed",
