@@ -1,7 +1,7 @@
-using System.Reflection;
-using System.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Data;
+using System.Reflection;
 
 namespace Paradigm.Enterprise.Cli.Tests;
 

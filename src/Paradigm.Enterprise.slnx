@@ -46,6 +46,7 @@
   </Folder>
   <Folder Name="/Solution items/">
     <File Path="../build/Paradigm.Version.props" />
+    <File Path="../NuGet.Config" />
     <File Path=".editorconfig" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
