@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!--#if (IncludeAspire) -->
-    <PackageVersion Include="MySqlConnector" Version="2.6.1" />
+    <PackageVersion Include="MySqlConnector" Version="2.6.2" />
     <!--#endif -->
     <!--#if (IncludeAspire && Storage) -->
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
@@ -36,7 +36,7 @@
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.10" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Identity.Web" Version="4.13.2" />
+    <PackageVersion Include="Microsoft.Identity.Web" Version="4.16.1" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!--#if (CodeGenerator && ApiDocs) -->
     <PackageVersion Include="NSwag.CodeGeneration.TypeScript" Version="14.8.0" />
