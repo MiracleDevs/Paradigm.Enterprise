@@ -127,7 +127,8 @@ public partial class {jsonContextClassName} : JsonSerializerContext
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex.Message);
+            _logger.LogError(ex, "JSON context generation failed.");
+            throw;
         }
         finally
         {

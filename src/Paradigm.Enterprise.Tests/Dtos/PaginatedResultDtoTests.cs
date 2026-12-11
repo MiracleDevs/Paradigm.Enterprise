@@ -24,7 +24,7 @@ public class PaginatedResultDtoTests
         // Assert
         Assert.IsNotNull(paginatedResult);
         Assert.AreEqual(pageInfo, paginatedResult.PageInfo);
-        Assert.AreEqual(results, paginatedResult.Results);
+        Assert.AreSequenceEqual(results, paginatedResult.Results);
         Assert.AreEqual(100, paginatedResult.PageInfo.ItemsCount);
         Assert.AreEqual(2, paginatedResult.PageInfo.PageNumber);
         Assert.AreEqual(10, paginatedResult.PageInfo.TotalPages);

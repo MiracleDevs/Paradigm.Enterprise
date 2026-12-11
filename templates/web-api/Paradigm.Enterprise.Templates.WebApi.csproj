@@ -17,6 +17,8 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeContentInPack>true</IncludeContentInPack>
     <ContentTargetFolders>content</ContentTargetFolders>
+    <!-- Keep the generated Bash line-ending policy in the package. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
     <EnableDefaultItems>false</EnableDefaultItems>
     <NoBuild>true</NoBuild>
     <!-- A template package contains source files rather than runtime assemblies. -->

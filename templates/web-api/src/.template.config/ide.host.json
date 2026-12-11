@@ -5,6 +5,14 @@
     {
       "name": {
         "overrideDefaultText": true,
+        "text": "Client application path (optional)"
+      },
+      "isVisible": true,
+      "id": "ClientPath"
+    },
+    {
+      "name": {
+        "overrideDefaultText": true,
         "text": "Database engine"
       },
       "isVisible": true,

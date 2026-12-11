@@ -1,3 +1,5 @@
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.Configuration;
 using Paradigm.Enterprise.Aspire.Hosting;
 #if (!NonSqlServer)
@@ -143,7 +145,8 @@ var redisCacheConnection = builder.AddConnectionString("RedisCacheConnection", r
 
 #endif
 
-var api = builder.AddProject<Projects.Paradigm_Web_ApiTemplate_WebApi>("api", launchProfileName: "https")
+var api = builder.AddDotnetProject("api", "../Paradigm.Web.ApiTemplate.WebApi/Paradigm.Web.ApiTemplate.WebApi.csproj",
+        options => options.LaunchProfileName = "https")
     .WithParadigmInfrastructure(databaseReference);
 #if (!NonSqlServer)
 //api.WaitForCompletion(databaseBootstrap);
@@ -154,13 +157,20 @@ api.WithReference(redisCacheConnection).WaitFor(redis);
 #if (Storage)
 api.WithReference(blobStorage).WaitFor(storage);
 #endif
-// Optional web client: supply src/client/package.json and its start script first.
-// WorkingDirectory assumes this solution is generated under src/api.
+// Optional web client: supply package.json and its start script first.
+// Keep client and Playwright execution opt-in after configuring their npm scripts.
+#if (HasClientPath)
+//var repositoryRoot = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "../../.."));
+//var clientDirectory = Path.GetFullPath(Path.Combine(repositoryRoot, "__CLIENT_PATH_JSON__"));
+#else
+// Set the client directory before enabling these examples (for example, src/client).
+//var clientDirectory = "<absolute-client-directory>";
+#endif
 //var client = builder.AddParadigmJavaScriptClient(
 //    new ParadigmJavaScriptClientOptions
 //    {
 //        Name = "client",
-//        WorkingDirectory = "../../client",
+//        WorkingDirectory = clientDirectory,
 //        HostPort = 4202,
 //        TargetPort = 4202
 //    },
@@ -168,7 +178,7 @@ api.WithReference(blobStorage).WaitFor(storage);
 
 // Optional Playwright runner: enable the client above and supply its
 // test:e2e:dashboard npm script and Playwright configuration first.
-//var e2eTests = builder.AddExecutable("e2e-tests", "npm", "../../client", "run", "test:e2e:dashboard")
+//var e2eTests = builder.AddExecutable("e2e-tests", "npm", clientDirectory, "run", "test:e2e:dashboard")
 //    .WithExplicitStart()
 //    .WaitFor(client)
 //    .WaitFor(api)
@@ -181,7 +191,7 @@ api.WithReference(blobStorage).WaitFor(storage);
 //    _ => new ProcessCommandSpec("npx")
 //    {
 //        Arguments = ["playwright", "show-report"],
-//        WorkingDirectory = "../../client"
+//        WorkingDirectory = clientDirectory
 //    });
 //#pragma warning restore ASPIREPROCESSCOMMAND001
 

@@ -1,9 +1,9 @@
 #nullable enable
-using System;
-using System.Linq;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using NUnit.Framework;
+using System;
+using System.Linq;
 
 namespace Paradigm.Enterprise.Aspire.Hosting.Tests;
 

@@ -32,8 +32,9 @@ public sealed class ParadigmSqlServerDatabaseReference : ParadigmResourceReferen
         IResourceBuilder<SqlServerServerResource>? server,
         IResourceBuilder<SqlServerDatabaseResource>? database,
         IResourceBuilder<ParameterResource>? password,
-        Action<IResourceBuilder<ProjectResource>> configureConsumer)
-        : base(configureConsumer)
+        Action<IResourceBuilder<IResourceWithEnvironment>> configureEnvironment,
+        Action<IResourceBuilder<IResourceWithWaitSupport>>? configureWait = null)
+        : base(configureEnvironment, configureWait)
     {
         Server = server;
         Database = database;

@@ -35,10 +35,10 @@ public static class OracleDatabaseHostingExtensions
             .WithDataVolume(options.DataVolumeName);
         var database = server.AddDatabase(options.DatabaseResourceName, options.DatabaseName);
         if (options.DatabaseResourceName.Equals(options.ConnectionName, StringComparison.OrdinalIgnoreCase))
-            return new ParadigmResourceReference(project => project.WithReference(database).WaitFor(database));
+            return new ParadigmResourceReference(project => project.WithReference(database), project => project.WaitFor(database));
 
         var connection = builder.AddConnectionString(options.ConnectionName, database.Resource.ConnectionStringExpression);
-        return new ParadigmResourceReference(project => project.WithReference(connection).WaitFor(database));
+        return new ParadigmResourceReference(project => project.WithReference(connection), project => project.WaitFor(database));
     }
 
     #endregion

@@ -1,6 +1,10 @@
 {
   "$schema": "https://json.schemastore.org/dotnetcli.host",
   "symbolInfo": {
+    "ClientPath": {
+      "shortName": "",
+      "longName": "client-path"
+    },
     "Database": {
       "shortName": "",
       "longName": "database"

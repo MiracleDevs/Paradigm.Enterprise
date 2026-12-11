@@ -29,6 +29,55 @@ public sealed class NewCommandTests
         Assert.IsFalse(CommandLine.TryParse(["new", option, value], out _, out _));
 
     [TestMethod]
+    [DataRow("src/client")]
+    [DataRow("src/client with spaces")]
+    [DataRow("")]
+    public void Parser_accepts_an_optional_client_path(string path)
+    {
+        Assert.IsTrue(CommandLine.TryParse(["new", "--name", "Product", "--client-path", path], out var parsed, out var error), error);
+        Assert.AreEqual(path, ((NewOptions)parsed!.Options).Parameters["ClientPath"]);
+    }
+
+    [TestMethod]
+    [DataRow("../client")]
+    [DataRow("/tmp/client")]
+    [DataRow("C:\\client")]
+    [DataRow("src/../client")]
+    [DataRow("src/client\nother")]
+    public void Parser_rejects_client_paths_outside_the_repository(string path) =>
+        Assert.IsFalse(CommandLine.TryParse(["new", "--client-path", path], out _, out _));
+
+    [TestMethod]
+    public void A_client_path_requires_a_value() =>
+        Assert.IsFalse(CommandLine.TryParse(["new", "--client-path"], out _, out _));
+
+    [TestMethod]
+    public async Task Client_paths_are_forwarded_as_one_argument_and_empty_paths_are_omitted()
+    {
+        var calls = new List<IReadOnlyList<string>>();
+        var handler = CreateHandler(calls);
+        await handler.ExecuteAsync(new NewOptions("Product", "output", new Dictionary<string, string> { ["ClientPath"] = "src/client with spaces" }, DryRun: true), CancellationToken.None);
+        var arguments = calls.Single().ToArray();
+        Assert.AreEqual("src/client with spaces", arguments[Array.IndexOf(arguments, "--client-path") + 1]);
+        calls.Clear();
+        await handler.ExecuteAsync(new NewOptions("Product", "output", new Dictionary<string, string>(), DryRun: true), CancellationToken.None);
+        Assert.IsFalse(calls.Single().Contains("--client-path"));
+    }
+
+    [TestMethod]
+    public async Task Interactive_client_paths_are_text_instead_of_boolean_choices()
+    {
+        var calls = new List<IReadOnlyList<string>>();
+        var values = WebApiTemplateCatalog.Default.Parameters.Where(parameter => parameter.Name != "ClientPath")
+            .ToDictionary(parameter => parameter.Name, parameter => parameter.DefaultValue);
+        using var input = new StringReader("src/client with spaces\nyes\n");
+        var response = await CreateHandler(calls, input, interactive: true).ExecuteAsync(new NewOptions("Product", "output", values), CancellationToken.None);
+        Assert.AreEqual("success", response.Status);
+        var arguments = calls.Last().ToArray();
+        Assert.AreEqual("src/client with spaces", arguments[Array.IndexOf(arguments, "--client-path") + 1]);
+    }
+
+    [TestMethod]
     public async Task Preview_uses_native_template_options_and_enables_aspire_for_redis()
     {
         var calls = new List<IReadOnlyList<string>>();
@@ -87,7 +136,7 @@ public sealed class NewCommandTests
     public async Task Interactive_selection_reprompts_invalid_values_and_generates_after_confirmation()
     {
         var calls = new List<IReadOnlyList<string>>();
-        using var input = new StringReader("Product.App\n\ninvalid\noracle\nno\nyes\nno\nno\nno\nno\nyes\n");
+        using var input = new StringReader("Product.App\n\ninvalid\noracle\nno\nyes\nno\nno\nno\nno\n\nyes\n");
         var handler = CreateHandler(calls, input, interactive: true);
         var response = await handler.ExecuteAsync(new NewOptions(null, null, new Dictionary<string, string>()), CancellationToken.None);
         Assert.AreEqual("success", response.Status);

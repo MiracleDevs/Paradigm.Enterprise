@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
@@ -7,12 +7,12 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- Support dotnet run with the SDK's NuGet-provided dashboard and DCP. -->
-    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     <UserSecretsId>Paradigm.Web.ApiTemplate.AppHost-3bb58bd9-070e-4c48-b382-5f70c31fb539</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
     <!--#if (Storage) -->
     <PackageReference Include="Aspire.Hosting.Azure.Storage" />
     <!--#endif -->
@@ -38,7 +38,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Paradigm.Web.ApiTemplate.WebApi/Paradigm.Web.ApiTemplate.WebApi.csproj" />
+    <ProjectReference Include="../Paradigm.Web.ApiTemplate.WebApi/Paradigm.Web.ApiTemplate.WebApi.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

@@ -29,7 +29,8 @@ internal sealed class WebApiTemplateCatalog
                 symbol.Value.GetProperty("defaultValue").GetString()!,
                 symbol.Value.TryGetProperty("choices", out var choices)
                     ? choices.EnumerateArray().Select(choice => choice.GetProperty("choice").GetString()!).ToArray()
-                    : []))
+                    : [],
+                symbol.Value.GetProperty("datatype").GetString()!))
             .ToArray();
     }
 

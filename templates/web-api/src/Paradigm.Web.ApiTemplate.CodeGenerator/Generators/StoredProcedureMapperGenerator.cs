@@ -1,434 +1,367 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
-using Paradigm.Web.ApiTemplate.CodeGenerator.Extensions;
-using Paradigm.Web.ApiTemplate.Data.Sample.Context;
-
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace Paradigm.Web.ApiTemplate.CodeGenerator.Generators;
 
-internal class StoredProcedureMapperGenerator
+internal sealed class StoredProcedureMapperGenerator
 {
-    #region Properties
+    #region Constants
 
-    /// <summary>
-    /// The configuration
-    /// </summary>
-    private readonly IConfiguration _configuration;
-
-    /// <summary>
-    /// The logger
-    /// </summary>
-    private readonly ILogger _logger;
+    private const string ProjectName = "Paradigm.Web.ApiTemplate";
 
     #endregion
 
-    #region Constructor
+    #region Fields
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="StoredProcedureMapperGenerator" /> class.
-    /// </summary>
-    /// <param name="configuration">The configuration.</param>
-    /// <param name="logger">The logger.</param>
-    public StoredProcedureMapperGenerator(IConfiguration configuration, ILogger<StoredProcedureMapperGenerator> logger)
+#if (PostgreSql)
+    private static readonly string DatabaseProvider = "PostgreSql";
+#elif (MySql)
+    private static readonly string DatabaseProvider = "MySql";
+#elif (Oracle)
+    private static readonly string DatabaseProvider = "Oracle";
+#else
+    private static readonly string DatabaseProvider = "SqlServer";
+#endif
+
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<StoredProcedureMapperGenerator> _logger;
+    private readonly Assembly _dataAssembly;
+
+    #endregion
+
+    #region Properties
+
+    private static string ProviderNamespace => $"Paradigm.Enterprise.Data.{DatabaseProvider}.StoredProcedures";
+    private static string ParameterMapperPrefix => DatabaseProvider switch
+    {
+        "PostgreSql" => "Npgsql",
+        "MySql" => "MySql",
+        "Oracle" => "Oracle",
+        _ => "Sql"
+    };
+
+    #endregion
+
+    #region Constructors
+
+    public StoredProcedureMapperGenerator(IConfiguration configuration, ILogger<StoredProcedureMapperGenerator> logger, Assembly dataAssembly)
     {
         _configuration = configuration;
         _logger = logger;
+        _dataAssembly = dataAssembly;
     }
 
     #endregion
 
     #region Public Methods
 
-    /// <summary>
-    /// Generates the code.
-    /// </summary>
     public void GenerateCode()
     {
-        try
-        {
-            var outputPath = _configuration.GetRequiredSection("dataReaderMapperGenerator").GetValue<string?>("outputPath");
-            if (string.IsNullOrWhiteSpace(outputPath))
-                throw new ArgumentNullException(nameof(outputPath));
+        var outputPath = _configuration.GetRequiredSection("dataReaderMapperGenerator").GetValue<string>("outputPath");
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
 
-            var storedProcedureTypes = typeof(SampleDbContext).Assembly.GetTypes().Where(IsStoredProcedureClass);
-            var dataReaderMappers = GenerateDataReaderMappers(storedProcedureTypes, outputPath);
-            var sqlParameterMappers = GenerateSqlParameterMappers(storedProcedureTypes, outputPath);
+        var parameters = new HashSet<Type>();
+        var readers = new HashSet<Type>();
+        foreach (var type in _dataAssembly.GetTypes().Where(type => type.IsClass && !type.IsAbstract && !type.ContainsGenericParameters))
+        {
+            for (var candidate = type.BaseType; candidate is not null; candidate = candidate.BaseType)
+            {
+                var name = candidate.Name.Split('`')[0];
+                if (candidate.Namespace != ProviderNamespace || name is not ("StoredProcedureBase" or "ResultStoredProcedureBase"))
+                    continue;
+                var arguments = candidate.IsGenericType ? candidate.GetGenericArguments() : Type.EmptyTypes;
+                if (arguments.FirstOrDefault() is { } parameter && parameter != typeof(object))
+                    parameters.Add(parameter);
+                if (name == "ResultStoredProcedureBase")
+                    foreach (var result in arguments.Skip(1))
+                    {
+                        if (typeof(IList).IsAssignableFrom(result))
+                        {
+                            if (!result.IsGenericType || result.GetGenericArguments().Length != 1)
+                                throw new NotSupportedException($"Result collection '{result}' requires an explicit mapper.");
+                            readers.Add(result.GetGenericArguments()[0]);
+                        }
+                        else
+                            readers.Add(result);
+                    }
+                break;
+            }
+        }
 
-            GenerateMappersRegisterer(outputPath, dataReaderMappers, sqlParameterMappers);
-        }
-        catch (Exception ex)
+        // Validate every generated source before writing, including provider-specific limitations.
+        var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var type in parameters.OrderBy(type => type.FullName, StringComparer.Ordinal))
+            AddSource(sources, $"SqlParameters/{MapperName(type)}Mapper.cs", GenerateParameterMapper(type));
+        foreach (var type in readers.OrderBy(type => type.FullName, StringComparer.Ordinal))
+            AddSource(sources, $"DataReaders/{MapperName(type)}DataReaderMapper.cs", GenerateReaderMapper(type));
+        AddSource(sources, "StoreProcedureMappersRegisterer.cs", GenerateRegistration(parameters, readers));
+
+        foreach (var relative in sources.Keys)
         {
-            _logger.LogError(ex.Message);
+            var path = Path.Combine(outputPath, relative);
+            if (File.Exists(path) && !File.ReadAllText(path).StartsWith("// <auto-generated/>", StringComparison.Ordinal))
+                throw new InvalidOperationException($"Refusing to overwrite handwritten mapper '{path}'.");
         }
-        finally
+        foreach (var source in sources.OrderBy(source => source.Key, StringComparer.Ordinal))
         {
-            _logger.LogInformation("Finished DataReader mappers generation.");
-            _logger.LogInformation("---------------------------------------------");
+            var path = Path.Combine(outputPath, source.Key);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, source.Value.ReplaceLineEndings("\n"), new UTF8Encoding(false));
         }
+        _logger.LogInformation("Generated {ParameterCount} {Provider} parameter mappers and {ReaderCount} reader mappers.", parameters.Count, DatabaseProvider, readers.Count);
     }
 
     #endregion
 
     #region Private Methods
 
-    /// <summary>
-    /// Determines whether [is stored procedure class] [the specified type].
-    /// </summary>
-    /// <param name="type">The type.</param>
-    /// <returns>
-    ///   <c>true</c> if [is stored procedure class] [the specified type]; otherwise, <c>false</c>.
-    /// </returns>
-    private bool IsStoredProcedureClass(Type type) => type.IsClass && !type.IsAbstract && type.BaseType is not null &&
-        type.BaseType.Name.Contains("StoredProcedureBase");
-
-    /// <summary>
-    /// Generates the data reader mappers.
-    /// </summary>
-    /// <param name="storedProcedureTypes">The stored procedure types.</param>
-    /// <param name="outputPath">The output path.</param>
-    private List<string> GenerateDataReaderMappers(IEnumerable<Type> storedProcedureTypes, string outputPath)
+    private static string GenerateParameterMapper(Type type)
     {
-        _logger.LogInformation("Starting DataReader mappers generation.");
+        if (!type.IsClass || type.IsAbstract || type.ContainsGenericParameters)
+            throw new NotSupportedException($"Parameter type '{type}' requires an explicit mapper.");
+        var body = new StringBuilder();
+        foreach (var property in type.GetProperties().Where(property => property.GetIndexParameters().Length == 0 && property.GetMethod?.IsPublic == true).OrderBy(property => property.Name, StringComparer.Ordinal))
+            body.AppendLine(GenerateParameterProperty(property));
+        var method = DatabaseProvider == "PostgreSql" ? "AddNpgsqlParameter" : $"Add{ParameterMapperPrefix}Parameters";
+        var prefix = DatabaseProvider == "PostgreSql" ? "    protected override string ParameterPrefix => string.Empty;\n\n" : string.Empty;
+        return $$"""
+            // <auto-generated/>
+            #nullable enable
+            namespace {{ProjectName}}.Data.Mappers.SqlParameters;
 
-        var mappersOutputPath = Path.Combine(outputPath, "DataReaders");
-
-        if (!Directory.Exists(mappersOutputPath))
-        {
-            var directory = Directory.CreateDirectory(mappersOutputPath);
-            _logger.LogInformation($"Created directory '{directory.FullName}'.");
-        }
-
-        var generatedTypes = new List<string>();
-
-        foreach (var storedProcedure in storedProcedureTypes)
-        {
-            var baseType = storedProcedure.BaseType;
-            if (baseType is not null && baseType.IsGenericType)
+            {{GeneratedAttribute()}}
+            internal partial class {{MapperName(type)}}Mapper : global::{{ProviderNamespace}}.Mappers.{{ParameterMapperPrefix}}ParameterMapperBase
             {
-                var genericArguments = baseType.GetGenericArguments()?
-                    .Where(x => x.IsClass && !x.Name.EndsWith("parameters", StringComparison.OrdinalIgnoreCase)).ToArray();
-
-                if (genericArguments is null) continue;
-
-                foreach (var genericArgument in genericArguments)
+            {{prefix}}    protected override void {{method}}(object parameters)
                 {
-                    var targetType = genericArgument;
-                    if (genericArgument.IsGenericType)
-                    {
-                        if (genericArgument.GetGenericTypeDefinition() == typeof(Nullable<>))
-                            targetType = Nullable.GetUnderlyingType(genericArgument);
-                        else
-                            targetType = genericArgument.GetGenericArguments().First();
-                    }
-
-                    if (string.IsNullOrWhiteSpace(targetType?.FullName) || generatedTypes.Contains(targetType.FullName))
-                        continue;
-
-                    var mapperClassName = $"{targetType.Name}DataReaderMapper";
-                    var propertyAssignments = new StringBuilder();
-
-                    foreach (var property in targetType.GetProperties())
-                    {
-                        GenerateDataReaderMapperPropertyAssignments(propertyAssignments, property, targetType.Name);
-                    }
-
-                    var sourceCode = $@"// <auto-generated/>
-using {targetType.Namespace};
-using Paradigm.Enterprise.Data.StoredProcedures.Mappers;
-using System.Data;
-
-namespace Paradigm.Web.ApiTemplate.Data.Mappers.DataReaders;
-
-internal partial class {mapperClassName} : DataReaderMapperBase
-{{
-    public override object Map(IDataReader reader)
-    {{
-        LoadReaderFields(reader);
-
-        var instance = new {targetType.Name}();
-    {propertyAssignments}
-        return instance;
-    }}
-}}";
-
-                    var fileName = $"{mapperClassName}.cs";
-                    File.WriteAllText(Path.Combine(mappersOutputPath, fileName), sourceCode);
-                    generatedTypes.Add(targetType.FullName);
-                    _logger.LogInformation($"Generated '{fileName}'.");
+                    var instance = ({{TypeName(type)}})parameters;
+            {{body.ToString().TrimEnd()}}
                 }
             }
-        }
-
-        return generatedTypes;
+            """;
     }
 
-    /// <summary>
-    /// Generates the data reader mapper property assignments.
-    /// </summary>
-    /// <param name="propertyAssignments">The property assignments.</param>
-    /// <param name="property">The property.</param>
-    /// <param name="targetTypeName">Name of the target type.</param>
-    /// <exception cref="InvalidOperationException">Couldn't resolve property assignment for type {propertyType.Name}</exception>
-    private void GenerateDataReaderMapperPropertyAssignments(StringBuilder propertyAssignments, PropertyInfo property, string targetTypeName)
+    private static string GenerateParameterProperty(PropertyInfo property)
     {
-        var propertyName = property.Name;
-        var propertyType = property.PropertyType;
-
-        if (propertyType.IsGenericType)
+        var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        var value = $"instance.@{property.Name}";
+        if (type.IsEnum)
         {
-            if (propertyType.GetGenericTypeDefinition() == typeof(Nullable<>))
-                propertyType = Nullable.GetUnderlyingType(propertyType);
-            else
-                return;
+            var underlying = TypeName(Enum.GetUnderlyingType(type));
+            value = Nullable.GetUnderlyingType(property.PropertyType) is not null
+                ? $"(instance.@{property.Name}.HasValue ? (object)({underlying})instance.@{property.Name}.Value : null)"
+                : $"({underlying})instance.@{property.Name}";
+            type = Enum.GetUnderlyingType(type);
         }
-
-        if (propertyType is null ||
-            propertyType.Name.EndsWith("view", StringComparison.OrdinalIgnoreCase) ||
-            propertyType.Name.EndsWith("dto", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        var getValueMethod = propertyType switch
+        if (DatabaseProvider == "MySql")
         {
-            var t when t == typeof(int) => "GetInt32",
-            var t when t == typeof(string) => "GetString",
-            var t when t == typeof(DateTime) => "GetDateTime",
-            var t when t == typeof(DateTimeOffset) => "GetDateTimeOffset",
-            var t when t == typeof(bool) => "GetBoolean",
-            var t when t == typeof(double) => "GetDouble",
-            var t when t == typeof(float) => "GetFloat",
-            var t when t == typeof(long) => "GetInt64",
-            var t when t == typeof(short) => "GetInt16",
-            var t when t == typeof(char) => "GetChar",
-            var t when t == typeof(decimal) => "GetDecimal",
-            var t when t == typeof(byte) => "GetByte",
-            var t when t == typeof(byte[]) => "GetBytes",
-            var t when t == typeof(string[]) => "GetArray<string>",
-            var t when t == typeof(int[]) => "GetArray<int>",
-            _ => null
-        };
-
-        if (getValueMethod is null)
-            throw new InvalidOperationException($"Couldn't resolve property assignment for type {propertyType.Name}");
-
-        var propertyAssignment = $"instance.{propertyName} = {getValueMethod}(reader, nameof({targetTypeName}.{propertyName}));";
-        propertyAssignments.AppendLine($"        if (FieldIsValid(reader, nameof({targetTypeName}.{propertyName}))) {propertyAssignment}");
+            var dbType = MySqlType(type) ?? throw new NotSupportedException($"MySQL property '{property.DeclaringType}.{property.Name}' requires an explicit parameter mapper; arrays, composites, and offset dates are not inferred.");
+            return $$"""
+                        AddMySqlParameter(new global::MySql.Data.MySqlClient.MySqlParameter("@{{property.Name}}", global::MySql.Data.MySqlClient.MySqlDbType.{{dbType}})
+                        {
+                            Value = (object?){{value}} ?? global::System.DBNull.Value
+                        });
+                """;
+        }
+        if (DatabaseProvider == "Oracle")
+        {
+            var dbType = OracleType(type) ?? throw new NotSupportedException($"Oracle property '{property.DeclaringType}.{property.Name}' requires an explicit parameter mapper; arrays, composites, and unsupported numerics are not inferred.");
+            if (type == typeof(Guid))
+                value = Nullable.GetUnderlyingType(property.PropertyType) is not null ? $"instance.@{property.Name}?.ToByteArray()" : $"instance.@{property.Name}.ToByteArray()";
+            else if (type == typeof(bool))
+                value = Nullable.GetUnderlyingType(property.PropertyType) is not null
+                    ? $"(instance.@{property.Name}.HasValue ? (object)(short)(instance.@{property.Name}.Value ? 1 : 0) : null)"
+                    : $"(short)(instance.@{property.Name} ? 1 : 0)";
+            else if (type == typeof(char))
+                value = Nullable.GetUnderlyingType(property.PropertyType) is not null ? $"instance.@{property.Name}?.ToString()" : $"instance.@{property.Name}.ToString()";
+            return $$"""
+                        AddOracleParameter(new global::Oracle.ManagedDataAccess.Client.OracleParameter("{{property.Name}}", global::Oracle.ManagedDataAccess.Client.OracleDbType.{{dbType}})
+                        {
+                            Value = (object?){{value}} ?? global::System.DBNull.Value
+                        });
+                """;
+        }
+        if (DatabaseProvider == "PostgreSql")
+        {
+            if (!IsScalar(type) && !(type.IsArray && IsScalar(type.GetElementType()!)))
+                throw new NotSupportedException($"PostgreSQL property '{property.DeclaringType}.{property.Name}' requires an explicit composite parameter mapper.");
+            return $"        AddNpgsqlParameter(nameof(instance.@{property.Name}), {value});";
+        }
+        return IsScalar(type) ? $"        AddSqlParameter(nameof(instance.@{property.Name}), {value});" : GenerateTableParameter(property);
     }
 
-    /// <summary>
-    /// Generates the SQL parameter mappers.
-    /// </summary>
-    /// <param name="storedProcedureTypes">The stored procedure types.</param>
-    /// <param name="outputPath">The output path.</param>
-    private List<string> GenerateSqlParameterMappers(IEnumerable<Type> storedProcedureTypes, string outputPath)
+    private static string GenerateTableParameter(PropertyInfo property)
     {
-        _logger.LogInformation("Starting SqlParameter mappers generation.");
-
-        var mappersOutputPath = Path.Combine(outputPath, "SqlParameters");
-
-        if (!Directory.Exists(mappersOutputPath))
+        var collection = property.PropertyType.IsGenericType && property.PropertyType.GetGenericTypeDefinition() == typeof(IEnumerable<>);
+        var itemType = collection ? property.PropertyType.GetGenericArguments()[0] : property.PropertyType;
+        var properties = itemType.GetProperties().Where(item => item.GetIndexParameters().Length == 0 && item.GetMethod?.IsPublic == true).OrderBy(item => item.Name, StringComparer.Ordinal).ToArray();
+        if (properties.Length == 0 || properties.Any(item => !IsScalar(Nullable.GetUnderlyingType(item.PropertyType) ?? item.PropertyType)))
+            throw new NotSupportedException($"SQL Server table parameter '{property.DeclaringType}.{property.Name}' requires an explicit mapper.");
+        var body = new StringBuilder();
+        body.AppendLine($"        if (instance.@{property.Name} is not null)");
+        body.AppendLine("        {");
+        body.AppendLine("            var table = new global::System.Data.DataTable();");
+        foreach (var item in properties)
+            body.AppendLine($"            table.Columns.Add(\"{item.Name}\", typeof({TypeName(Nullable.GetUnderlyingType(item.PropertyType) ?? item.PropertyType)}));");
+        if (collection)
         {
-            var directory = Directory.CreateDirectory(mappersOutputPath);
-            _logger.LogInformation($"Created directory '{directory.FullName}'.");
+            body.AppendLine($"            foreach (var item in instance.@{property.Name})");
+            body.AppendLine("            {");
         }
-
-        var generatedTypes = new List<string>();
-
-        foreach (var storedProcedure in storedProcedureTypes)
-        {
-            var baseType = storedProcedure.BaseType;
-            if (baseType is not null && baseType.IsGenericType)
-            {
-                var genericArguments = baseType.GetGenericArguments()?
-                    .Where(x => x.IsClass && x.Name.EndsWith("parameters", StringComparison.OrdinalIgnoreCase)).ToArray();
-
-                if (genericArguments is null) continue;
-
-                foreach (var genericArgument in genericArguments)
-                {
-                    var targetType = Nullable.GetUnderlyingType(genericArgument) ?? genericArgument;
-
-                    if (string.IsNullOrWhiteSpace(targetType?.FullName) || generatedTypes.Contains(targetType.FullName))
-                        continue;
-
-                    var mapperClassName = $"{targetType.Name}Mapper";
-                    var propertyAssignments = new StringBuilder();
-
-                    foreach (var property in targetType.GetProperties())
-                    {
-                        GenerateSqlParameterMapperPropertyAssignments(propertyAssignments, property, targetType.Name);
-                    }
-
-                    var sourceCode = $@"// <auto-generated/>
-using Paradigm.Enterprise.Data.SqlServer.StoredProcedures.Mappers;
-using {targetType.Namespace};
-
-namespace Paradigm.Web.ApiTemplate.Data.Mappers.SqlParameters;
-
-internal partial class {mapperClassName} : SqlParameterMapperBase
-{{
-    protected override void AddSqlParameters(object parameters)
-    {{
-        if (!(parameters is {targetType.Name} instance)) return;
-
-{propertyAssignments}
-    }}
-}}";
-
-                    var fileName = $"{mapperClassName}.cs";
-                    File.WriteAllText(Path.Combine(mappersOutputPath, fileName), sourceCode);
-                    generatedTypes.Add(targetType.FullName);
-                    _logger.LogInformation($"Generated '{fileName}'.");
-                }
-            }
-        }
-
-        return generatedTypes;
+        var indent = collection ? "                " : "            ";
+        body.AppendLine($"{indent}var row = table.NewRow();");
+        foreach (var item in properties)
+            body.AppendLine($"{indent}row[\"{item.Name}\"] = (object?){(collection ? "item" : "instance.@" + property.Name)}.@{item.Name} ?? global::System.DBNull.Value;");
+        body.AppendLine($"{indent}table.Rows.Add(row);");
+        if (collection) body.AppendLine("            }");
+        body.AppendLine($"            AddSqlParameter(nameof(instance.@{property.Name}), table);");
+        body.Append("        }");
+        return body.ToString();
     }
 
-    /// <summary>
-    /// Generates the SQL parameter mapper property assignments.
-    /// </summary>
-    /// <param name="propertyAssignments">The property assignments.</param>
-    /// <param name="property">The property.</param>
-    /// <param name="targetTypeName">Name of the target type.</param>
-    /// <exception cref="InvalidOperationException">Couldn't resolve property assignment for type {propertyType.Name}</exception>
-    private void GenerateSqlParameterMapperPropertyAssignments(StringBuilder propertyAssignments, PropertyInfo property, string targetTypeName)
+    private static string GenerateReaderMapper(Type type)
     {
-        var propertyName = property.Name;
-        var propertyType = property.PropertyType;
-
-        var generateDataTableParameter = false;
-        var generateSingleRowDataTableParameter = false;
-
-        if (propertyType.IsGenericType)
-        {
-            var genericType = propertyType.GetGenericTypeDefinition();
-            if (genericType == typeof(IEnumerable<>))
-            {
-                propertyType = propertyType.GetGenericArguments().FirstOrDefault();
-                generateDataTableParameter = true;
-            }
-            else if (genericType == typeof(Nullable<>))
-                propertyType = Nullable.GetUnderlyingType(propertyType);
-            else
-                return;
-        }
-        else if (propertyType.IsClass && !"System".Equals(propertyType.Namespace))
-            generateSingleRowDataTableParameter = true;
-
-        if (propertyType is null)
-            return;
-
-        if (generateDataTableParameter || generateSingleRowDataTableParameter)
-        {
-            var itemProperties = propertyType.GetProperties();
-            if (itemProperties.Length == 0) return;
-
-            propertyAssignments.AppendLine(string.Empty);
-            propertyAssignments.AppendLine($"        if (instance.{propertyName} is not null)");
-            propertyAssignments.AppendLine("        {");
-            propertyAssignments.AppendLine($"            var table{propertyName} = new System.Data.DataTable();");
-
-            foreach (var itemProperty in itemProperties)
-            {
-                var itemPropertyType = Nullable.GetUnderlyingType(itemProperty.PropertyType) ?? itemProperty.PropertyType;
-                propertyAssignments.AppendLine($"            table{propertyName}.Columns.Add(\"{itemProperty.Name}\", typeof({itemPropertyType.FullName}));");
-            }
-
-            if (generateDataTableParameter)
-            {
-                propertyAssignments.AppendLine($"            foreach (var item in instance.{propertyName})");
-                propertyAssignments.AppendLine("            {");
-                propertyAssignments.AppendLine($"                var dataRow = table{propertyName}.NewRow();");
-
-                foreach (var itemProperty in itemProperties)
-                {
-                    var valueSetter = itemProperty.IsNullable()
-                        ? $"item.{itemProperty.Name}.HasValue ? item.{itemProperty.Name}.Value : DBNull.Value"
-                        : $"item.{itemProperty.Name}";
-
-                    propertyAssignments.AppendLine($"                dataRow[\"{itemProperty.Name}\"] = {valueSetter};");
-                }
-
-                propertyAssignments.AppendLine($"                table{propertyName}.Rows.Add(dataRow);");
-                propertyAssignments.AppendLine("            }");
-            }
-            else
-            {
-                propertyAssignments.AppendLine(string.Empty);
-                propertyAssignments.AppendLine($"            var dataRow = table{propertyName}.NewRow();");
-
-                foreach (var itemProperty in itemProperties)
-                {
-                    var valueSetter = itemProperty.IsNullable()
-                        ? $"instance.{propertyName}.{itemProperty.Name}.HasValue ? instance.{propertyName}.{itemProperty.Name}.Value : DBNull.Value"
-                        : $"instance.{propertyName}.{itemProperty.Name}";
-
-                    propertyAssignments.AppendLine($"            dataRow[\"{itemProperty.Name}\"] = {valueSetter};");
-                }
-
-                propertyAssignments.AppendLine($"            table{propertyName}.Rows.Add(dataRow);");
-            }
-
-            propertyAssignments.AppendLine($"            AddSqlParameter(nameof({targetTypeName}.{propertyName}), table{propertyName});");
-            propertyAssignments.AppendLine("        }");
-        }
+        var target = TypeName(type);
+        var scalar = ReaderExpression(type, "reader.GetName(0)");
+        string body;
+        if (scalar is not null)
+            body = $"        return ((object?)(reader.IsDBNull(0) ? default({target}) : {scalar}))!;";
         else
-            propertyAssignments.AppendLine($"        AddSqlParameter(nameof({targetTypeName}.{propertyName}), instance.{propertyName});");
+        {
+            if (!type.IsClass || type.IsAbstract || type.ContainsGenericParameters || type.GetConstructor(Type.EmptyTypes) is null)
+                throw new NotSupportedException($"Result '{type}' requires an explicit reader mapper.");
+            var properties = type.GetProperties().Where(property => property.GetIndexParameters().Length == 0 && property.SetMethod?.IsPublic == true).OrderBy(property => property.Name, StringComparer.Ordinal).ToArray();
+            if (properties.Length == 0 || type.GetFields().Any(field => field.CustomAttributes.Any(attribute => attribute.AttributeType.FullName == "System.Runtime.CompilerServices.RequiredMemberAttribute")))
+                throw new NotSupportedException($"Result '{type}' requires an explicit reader mapper for its fields or missing writable properties.");
+            var assignments = new StringBuilder();
+            assignments.AppendLine("        LoadReaderFields(reader);");
+            assignments.AppendLine($"        var instance = new {target}();");
+            foreach (var property in properties)
+            {
+                if (property.SetMethod!.ReturnParameter.GetRequiredCustomModifiers().Any(modifier => modifier.FullName == "System.Runtime.CompilerServices.IsExternalInit") ||
+                    property.CustomAttributes.Any(attribute => attribute.AttributeType.FullName == "System.Runtime.CompilerServices.RequiredMemberAttribute"))
+                    throw new NotSupportedException($"Result member '{type}.{property.Name}' requires an explicit reader mapper for init-only or required properties.");
+                var field = $"nameof({target}.@{property.Name})";
+                var expression = ReaderExpression(property.PropertyType, field) ?? throw new NotSupportedException($"Result property '{type}.{property.Name}' requires an explicit reader mapper.");
+                assignments.AppendLine($"        if (FieldIsValid(reader, {field})) instance.@{property.Name} = {expression};");
+            }
+            assignments.Append("        return instance;");
+            body = assignments.ToString();
+        }
+        return $$"""
+            // <auto-generated/>
+            #nullable enable
+            namespace {{ProjectName}}.Data.Mappers.DataReaders;
+
+            {{GeneratedAttribute()}}
+            internal partial class {{MapperName(type)}}DataReaderMapper : global::Paradigm.Enterprise.Data.StoredProcedures.Mappers.DataReaderMapperBase
+            {
+                public override object Map(global::System.Data.IDataReader reader)
+                {
+            {{body}}
+                }
+            }
+            """;
     }
 
-    /// <summary>
-    /// Generates the mappers registerer.
-    /// </summary>
-    /// <param name="outputPath">The output path.</param>
-    /// <param name="generatedTypes">The generated types.</param>
-    private void GenerateMappersRegisterer(string outputPath, List<string> dataReaderMappers, List<string> sqlParameterMappers)
+    private static string? ReaderExpression(Type type, string field)
     {
-        var registerDataReaderMappers = new StringBuilder();
-        var registerSqlParameterMappers = new StringBuilder();
-
-        foreach (var generatedType in dataReaderMappers)
+        var value = Nullable.GetUnderlyingType(type) ?? type;
+        if (DatabaseProvider == "MySql" && value == typeof(DateTimeOffset))
+            throw new NotSupportedException("MySQL DateTimeOffset results require an explicit offset/UTC reader mapper.");
+        if (value.IsEnum)
         {
-            var className = generatedType.Substring(generatedType.LastIndexOf('.') + 1);
-            registerDataReaderMappers.AppendLine($"        DataReaderMapperFactory.RegisterMapper<{generatedType.Replace("Paradigm.Web.ApiTemplate.", string.Empty)}>(() => new DataReaders.{className}DataReaderMapper());");
+            var underlying = ReaderExpression(Enum.GetUnderlyingType(value), field);
+            return underlying is null ? null : $"({TypeName(value)}){underlying}";
         }
-
-        foreach (var generatedType in sqlParameterMappers)
+        if (DatabaseProvider == "Oracle")
         {
-            var className = generatedType.Substring(generatedType.LastIndexOf('.') + 1);
-            registerSqlParameterMappers.AppendLine($"        SqlParameterMapperFactory.RegisterMapper<{generatedType.Replace("Paradigm.Web.ApiTemplate.", string.Empty)}>(() => new SqlParameters.{className}Mapper());");
+            if (value == typeof(bool)) return $"reader.GetBoolean(reader.GetOrdinal({field}))";
+            if (value == typeof(Guid)) return $"new global::System.Guid(GetBytes(reader, {field}))";
+            if (value == typeof(char)) return $"global::System.Convert.ToChar(GetString(reader, {field}), global::System.Globalization.CultureInfo.InvariantCulture)";
+            if (value == typeof(DateTimeOffset) || value == typeof(TimeSpan))
+                return $"((global::Oracle.ManagedDataAccess.Client.OracleDataReader)reader).{(value == typeof(DateTimeOffset) ? "GetDateTimeOffset" : "GetTimeSpan")}(reader.GetOrdinal({field}))";
         }
-
-        var sourceCode = $@"// <auto-generated/>
-using Paradigm.Enterprise.Data.SqlServer.StoredProcedures;
-using Paradigm.Enterprise.Data.StoredProcedures.Mappers;
-
-namespace Paradigm.Web.ApiTemplate.Data.Mappers;
-
-public static class StoreProcedureMappersRegisterer
-{{
-    public static void RegisterMappers()
-    {{
-        RegisterDataReaderMappers();
-        RegisterSqlParameterMappers();
-    }}
-
-    private static void RegisterDataReaderMappers()
-    {{
-{registerDataReaderMappers}
-    }}
-
-    private static void RegisterSqlParameterMappers()
-    {{
-{registerSqlParameterMappers}
-    }}
-}}";
-
-        File.WriteAllText(Path.Combine(outputPath, "StoreProcedureMappersRegisterer.cs"), sourceCode);
-        _logger.LogInformation($"Generated StoreProcedureMappersRegisterer class with {dataReaderMappers.Count} DataReaderMappers and {sqlParameterMappers.Count} SqlParameterMappers.");
+        var method = value == typeof(string) ? "GetString" : value == typeof(int) ? "GetInt32" :
+            value == typeof(long) ? "GetInt64" : value == typeof(short) ? "GetInt16" : value == typeof(byte) ? "GetByte" :
+            value == typeof(bool) ? "GetBoolean" : value == typeof(decimal) ? "GetDecimal" : value == typeof(double) ? "GetDouble" :
+            value == typeof(float) ? "GetFloat" : value == typeof(char) ? "GetChar" : value == typeof(Guid) ? "GetGuid" :
+            value == typeof(DateTime) ? "GetDateTime" : value == typeof(DateTimeOffset) ? "GetDateTimeOffset" :
+            value == typeof(byte[]) ? "GetBytes" : null;
+        if (method is not null) return $"{method}(reader, {field})";
+        if (value == typeof(TimeSpan)) return $"(global::System.TimeSpan)reader.GetValue(reader.GetOrdinal({field}))";
+        if (value == typeof(string[])) return $"(GetArray<string>(reader, {field}) ?? throw new global::System.InvalidOperationException(\"Expected a string array.\"))";
+        if (value == typeof(int[])) return $"(GetArray<int>(reader, {field}) ?? throw new global::System.InvalidOperationException(\"Expected an integer array.\"))";
+        return null;
     }
+
+    private static string GenerateRegistration(IEnumerable<Type> parameters, IEnumerable<Type> readers)
+    {
+        var body = new StringBuilder();
+        foreach (var type in readers.OrderBy(type => type.FullName, StringComparer.Ordinal))
+            body.AppendLine($"        global::Paradigm.Enterprise.Data.StoredProcedures.Mappers.DataReaderMapperFactory.RegisterMapper<{TypeName(type)}>(() => new global::{ProjectName}.Data.Mappers.DataReaders.{MapperName(type)}DataReaderMapper());");
+        foreach (var type in parameters.OrderBy(type => type.FullName, StringComparer.Ordinal))
+            body.AppendLine($"        global::{ProviderNamespace}.{ParameterMapperPrefix}ParameterMapperFactory.RegisterMapper<{TypeName(type)}>(() => new global::{ProjectName}.Data.Mappers.SqlParameters.{MapperName(type)}Mapper());");
+        return $$"""
+            // <auto-generated/>
+            #nullable enable
+            namespace {{ProjectName}}.Data.Mappers;
+
+            {{GeneratedAttribute()}}
+            public static class StoreProcedureMappersRegisterer
+            {
+                public static void RegisterMappers()
+                {
+            {{body.ToString().TrimEnd()}}
+                }
+            }
+            """;
+    }
+
+    private static string TypeName(Type type)
+    {
+        if (type.IsNestedPrivate || type.IsNestedFamily || type.IsNestedFamANDAssem || (type.IsNested && type.IsGenericType))
+            throw new NotSupportedException($"Type '{type}' is not accessible to generated mappers.");
+        if (type.IsArray) return TypeName(type.GetElementType()!) + "[]";
+        if (type.IsGenericType)
+            return "global::" + string.Join('.', type.GetGenericTypeDefinition().FullName!.Split('`')[0].Replace('+', '.').Split('.').Select(part => "@" + part)) +
+                "<" + string.Join(", ", type.GetGenericArguments().Select(TypeName)) + ">";
+        return "global::" + string.Join('.', (type.FullName ?? throw new NotSupportedException($"Type '{type}' has no name.")).Replace('+', '.').Split('.').Select(part => "@" + part));
+    }
+
+    private static string MapperName(Type type) => Nullable.GetUnderlyingType(type) is { } nullable ? MapperName(nullable) + "Nullable" :
+        type.IsArray ? MapperName(type.GetElementType()!) + "Array" : type.Name.Split('`')[0];
+
+    private static string GeneratedAttribute() => "[global::System.CodeDom.Compiler.GeneratedCode(\"Paradigm.Web.ApiTemplate.CodeGenerator\", \"1.0\")]";
+
+    private static void AddSource(IDictionary<string, string> sources, string path, string source)
+    {
+        if (!sources.TryAdd(path, source)) throw new InvalidOperationException($"Multiple types generate mapper '{path}'. Use distinct type names or explicit mappers.");
+    }
+
+    private static bool IsScalar(Type type) => type.IsPrimitive || type.IsEnum || type == typeof(string) || type == typeof(decimal) ||
+        type == typeof(Guid) || type == typeof(DateTime) || type == typeof(DateTimeOffset) || type == typeof(TimeSpan) || type == typeof(byte[]);
+
+    private static string? MySqlType(Type type) =>
+        type == typeof(string) || type == typeof(char) ? "VarChar" : type == typeof(int) ? "Int32" : type == typeof(long) ? "Int64" :
+        type == typeof(short) ? "Int16" : type == typeof(byte) ? "UByte" : type == typeof(sbyte) ? "Byte" : type == typeof(ushort) ? "UInt16" :
+        type == typeof(uint) ? "UInt32" : type == typeof(ulong) ? "UInt64" : type == typeof(bool) ? "Byte" : type == typeof(decimal) ? "Decimal" :
+        type == typeof(double) ? "Double" : type == typeof(float) ? "Float" : type == typeof(Guid) ? "Guid" :
+        type == typeof(DateTime) ? "DateTime" : type == typeof(TimeSpan) ? "Time" : type == typeof(byte[]) ? "Blob" : null;
+
+    private static string? OracleType(Type type) =>
+        type == typeof(string) || type == typeof(char) ? "NVarchar2" : type == typeof(int) ? "Int32" : type == typeof(long) ? "Int64" :
+        type == typeof(short) || type == typeof(bool) ? "Int16" : type == typeof(byte) ? "Byte" : type == typeof(decimal) ? "Decimal" :
+        type == typeof(double) ? "BinaryDouble" : type == typeof(float) ? "BinaryFloat" : type == typeof(Guid) ? "Raw" :
+        type == typeof(DateTime) ? "TimeStamp" : type == typeof(DateTimeOffset) ? "TimeStampTZ" : type == typeof(TimeSpan) ? "IntervalDS" :
+        type == typeof(byte[]) ? "Blob" : null;
 
     #endregion
 }

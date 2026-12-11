@@ -22,6 +22,19 @@ public static class JavaScriptClientHostingExtensions
         this IDistributedApplicationBuilder builder,
         ParadigmJavaScriptClientOptions options,
         params IResourceBuilder<ProjectResource>[] apis)
+        => AddParadigmJavaScriptClient(builder, options, (IResourceBuilder<IResourceWithServiceDiscovery>[])apis);
+
+    /// <summary>
+    /// Adds a JavaScript application and references APIs supporting service discovery.
+    /// </summary>
+    /// <param name="builder">The distributed application builder.</param>
+    /// <param name="options">The JavaScript client options.</param>
+    /// <param name="apis">The APIs that the client consumes.</param>
+    /// <returns>The configured JavaScript client resource.</returns>
+    public static IResourceBuilder<JavaScriptAppResource> AddParadigmJavaScriptClient(
+        this IDistributedApplicationBuilder builder,
+        ParadigmJavaScriptClientOptions options,
+        params IResourceBuilder<IResourceWithServiceDiscovery>[] apis)
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(options);

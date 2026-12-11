@@ -1,18 +1,16 @@
 using Paradigm.Web.ApiTemplate.CodeGenerator;
 using Paradigm.Web.ApiTemplate.CodeGenerator.Generators;
+using Paradigm.Web.ApiTemplate.Data.Sample.Context;
 
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 var host = Host.CreateDefaultBuilder(args)
-    .ConfigureAppConfiguration((hostingContext, config) => { config.AddJsonFile("appsettings.json"); })
     .ConfigureServices((hostingContext, services) =>
     {
         services.AddTransient<JsonContextGenerator>();
-#if (!NonSqlServer)
+        services.AddSingleton(typeof(SampleDbContext).Assembly);
         services.AddTransient<StoredProcedureMapperGenerator>();
-#endif
 #if (!NoApiDocs)
         services.AddTransient<ProxiesGenerator>();
 #endif
