@@ -298,6 +298,12 @@ automatically.
 
 ## Aspire orchestration
 
+The generated AppHost uses the Aspire 17 project model: `Microsoft.NET.Sdk` with
+explicit `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` references. It adds
+the API with `AddDotnetProject` using its project path and HTTPS launch profile.
+The API project reference retains solution build ordering without referencing
+the API output assembly from the AppHost.
+
 When selected, the AppHost starts one Web API and the selected managed database with a persistent
 data volume. It supplies `ConnectionStrings__SampleConnection`, matching the API's
 existing context registration. Configure the SQL Server password through user

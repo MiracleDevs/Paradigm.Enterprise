@@ -20,6 +20,19 @@ public static class ProjectResourceHostingExtensions
     public static IResourceBuilder<ProjectResource> WithParadigmInfrastructure(
         this IResourceBuilder<ProjectResource> project,
         params ParadigmResourceReference[] references)
+        => WithParadigmInfrastructure<ProjectResource>(project, references);
+
+    /// <summary>
+    /// Attaches infrastructure references and readiness dependencies to a compatible resource.
+    /// </summary>
+    /// <typeparam name="TResource">The consuming resource type.</typeparam>
+    /// <param name="project">The consuming resource.</param>
+    /// <param name="references">Infrastructure references to attach.</param>
+    /// <returns>The configured resource builder, preserving its concrete resource type.</returns>
+    public static IResourceBuilder<TResource> WithParadigmInfrastructure<TResource>(
+        this IResourceBuilder<TResource> project,
+        params ParadigmResourceReference[] references)
+        where TResource : class, IResourceWithEnvironment, IResourceWithWaitSupport
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(references);
@@ -44,6 +57,21 @@ public static class ProjectResourceHostingExtensions
         this IResourceBuilder<ProjectResource> project,
         IConfiguration configuration,
         params string[] settings)
+        => WithOptionalSettings<ProjectResource>(project, configuration, settings);
+
+    /// <summary>
+    /// Forwards configured optional values to a compatible resource.
+    /// </summary>
+    /// <typeparam name="TResource">The consuming resource type.</typeparam>
+    /// <param name="project">The consuming resource.</param>
+    /// <param name="configuration">Application configuration.</param>
+    /// <param name="settings">Settings to forward when present.</param>
+    /// <returns>The configured resource builder, preserving its concrete resource type.</returns>
+    public static IResourceBuilder<TResource> WithOptionalSettings<TResource>(
+        this IResourceBuilder<TResource> project,
+        IConfiguration configuration,
+        params string[] settings)
+        where TResource : class, IResourceWithEnvironment
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(configuration);
@@ -75,6 +103,23 @@ public static class ProjectResourceHostingExtensions
         IDistributedApplicationBuilder builder,
         IConfiguration configuration,
         IReadOnlyDictionary<string, string> secrets)
+        => WithOptionalSecrets<ProjectResource>(project, builder, configuration, secrets);
+
+    /// <summary>
+    /// Forwards configured optional secrets to a compatible resource through secret parameters.
+    /// </summary>
+    /// <typeparam name="TResource">The consuming resource type.</typeparam>
+    /// <param name="project">The consuming resource.</param>
+    /// <param name="builder">The Aspire application builder.</param>
+    /// <param name="configuration">Application configuration.</param>
+    /// <param name="secrets">Configuration keys mapped to secret parameter names.</param>
+    /// <returns>The configured resource builder, preserving its concrete resource type.</returns>
+    public static IResourceBuilder<TResource> WithOptionalSecrets<TResource>(
+        this IResourceBuilder<TResource> project,
+        IDistributedApplicationBuilder builder,
+        IConfiguration configuration,
+        IReadOnlyDictionary<string, string> secrets)
+        where TResource : class, IResourceWithEnvironment
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(builder);

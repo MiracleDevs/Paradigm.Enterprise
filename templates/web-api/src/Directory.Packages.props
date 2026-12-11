@@ -6,6 +6,10 @@
   </PropertyGroup>
   <ItemGroup>
     <!--#if (IncludeAspire) -->
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <!--#endif -->
+    <!--#if (IncludeAspire) -->
     <PackageVersion Include="MySqlConnector" Version="2.6.2" />
     <!--#endif -->
     <!--#if (IncludeAspire && Storage) -->
@@ -31,6 +35,7 @@
     <!--#endif -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.15" />
@@ -38,6 +43,7 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Identity.Web" Version="4.16.1" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
     <!--#if (CodeGenerator && ApiDocs) -->
     <PackageVersion Include="NSwag.CodeGeneration.TypeScript" Version="14.8.0" />
     <!--#endif -->

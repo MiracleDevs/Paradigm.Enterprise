@@ -43,7 +43,7 @@ public static class BlobStorageHostingExtensions
             });
         var blobs = storage.AddBlobs(options.BlobResourceName);
         var connection = builder.AddConnectionString(options.ConnectionName, blobs.Resource.ConnectionStringExpression);
-        return new ParadigmResourceReference(project => project.WithReference(connection).WaitFor(storage));
+        return new ParadigmResourceReference(project => project.WithReference(connection), project => project.WaitFor(storage));
     }
 
     #endregion

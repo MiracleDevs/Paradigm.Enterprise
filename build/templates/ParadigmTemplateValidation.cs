@@ -265,6 +265,13 @@ public sealed class ParadigmTemplateValidation : Task
         if (Aspire)
         {
             var path = Application + ".AppHost/" + Application + ".AppHost.csproj";
+            var appHostProject = XmlFile(Path.Combine(Root, path));
+            Require((string)appHostProject.Root.Attribute("Sdk") == "Microsoft.NET.Sdk", "AppHost must use the Aspire 17 project model.");
+            foreach (var package in new[] { "Aspire.Hosting.AppHost", "Aspire.Hosting.Dotnet" })
+                Require(appHostProject.Descendants("PackageReference").Any(item => (string)item.Attribute("Include") == package), "Missing Aspire 17 package: " + package);
+            var appHostSource = File.ReadAllText(Path.Combine(Root, Application + ".AppHost/AppHost.cs"));
+            Require(appHostSource.Contains("AddDotnetProject(\"api\", \"../" + Application + ".WebApi/" + Application + ".WebApi.csproj\""), "AppHost must register the API by its actual project path.");
+            Require(!appHostSource.Contains("AddProject<"), "AppHost still uses obsolete project registration.");
             Require(solution.Descendants("Folder").Single(folder => (string)folder.Attribute("Name") == "/03.Hosts/").Elements("Project").Any(project => (string)project.Attribute("Path") == path), "AppHost is missing from 03.Hosts.");
             var host = XmlFile(Path.Combine(Root, path));
             var references = host.Descendants("ProjectReference").ToArray();

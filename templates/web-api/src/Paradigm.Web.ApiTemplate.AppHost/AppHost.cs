@@ -1,3 +1,5 @@
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.Configuration;
 using Paradigm.Enterprise.Aspire.Hosting;
 #if (!NonSqlServer)
@@ -143,7 +145,8 @@ var redisCacheConnection = builder.AddConnectionString("RedisCacheConnection", r
 
 #endif
 
-var api = builder.AddProject<Projects.Paradigm_Web_ApiTemplate_WebApi>("api", launchProfileName: "https")
+var api = builder.AddDotnetProject("api", "../Paradigm.Web.ApiTemplate.WebApi/Paradigm.Web.ApiTemplate.WebApi.csproj",
+        options => options.LaunchProfileName = "https")
     .WithParadigmInfrastructure(databaseReference);
 #if (!NonSqlServer)
 //api.WaitForCompletion(databaseBootstrap);

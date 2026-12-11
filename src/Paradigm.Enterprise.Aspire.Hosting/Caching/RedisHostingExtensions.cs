@@ -32,7 +32,7 @@ public static class RedisHostingExtensions
         Validate(options.ResourceName, nameof(options.ResourceName));
         var redis = builder.AddRedis(options.ResourceName, options.HostPort).WithPassword(null);
         var connection = builder.AddConnectionString(options.ConnectionName, redis.Resource.ConnectionStringExpression);
-        return new ParadigmResourceReference(project => project.WithReference(connection).WaitFor(redis));
+        return new ParadigmResourceReference(project => project.WithReference(connection), project => project.WaitFor(redis));
     }
 
     #endregion
